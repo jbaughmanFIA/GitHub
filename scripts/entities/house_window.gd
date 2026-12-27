@@ -197,7 +197,7 @@ func _on_body_entered(body: Node3D) -> void:
 
 
 func try_object_impact(obj: KickableObject3D) -> void:
-	if obj.state != KickableObject3D.State.INSIDE:
+	if obj.state != KickableObject3D.State.INSIDE or obj.type_id == "golden_egg":
 		return
 	var oid: int = obj.get_instance_id()
 	if _cooldowns.has(oid):
@@ -240,6 +240,11 @@ func try_object_impact(obj: KickableObject3D) -> void:
 			AudioManager.play_sfx("glass_crack", randf_range(1.05, 1.2), -5.0)
 			_cooldowns[oid] = 0.22
 			obj.bounce_off_window(outward_normal)
+
+
+func force_shatter() -> void:
+	if window_state != WindowState.BROKEN:
+		_shatter()
 
 
 func _shatter() -> void:

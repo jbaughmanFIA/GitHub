@@ -340,6 +340,172 @@ func _run_all_tests() -> void:
 	_assert_true(str(gs.get("mouse_move_mode")) != prev_mode, "HUD MouseModeBtn toggles mouse_move_mode cleanly")
 	gs.call("set_mouse_move_mode", "click")
 
+	# 11. Porcelain Vase on Sofa Stand -> Wall Break -> Random Golden Egg -> Room Clear
+	_assert_true(level.forced_golden_egg_outcome == -1 and HouseLevel.GOLDEN_EGG_SPAWN_CHANCE > 0.0 and HouseLevel.GOLDEN_EGG_SPAWN_CHANCE < 1.0, "Golden Egg spawn uses random chance by default (%.2f)" % HouseLevel.GOLDEN_EGG_SPAWN_CHANCE)
+
+	var expected_stands: Array[int] = [1, 2, 4]
+	for s_idx in range(LevelData.get_stage_count()):
+		level.load_stage(s_idx)
+		await _wait_frames(3)
+		var sdata: Dictionary = LevelData.get_stage(s_idx)
+		var swalls: Array = sdata["walls"]
+		var swins: Array = sdata["windows"]
+		var srooms: Array = sdata["rooms"]
+		var vase_count: int = 0
+		var all_perched: bool = true
+		for obj in level.objects:
+			if obj.type_id == "vase":
+				vase_count += 1
+				if obj.vase_state != KickableObject3D.VaseState.ON_STAND or obj.height_y < 0.70:
+					all_perched = false
+					print("  BAD VASE: stage=", s_idx + 1, " state=", obj.vase_state, " h=", obj.height_y)
+		_assert_true(level.sofa_stands.size() == expected_stands[s_idx], "Stage %d spawns %d sofa stand(s)" % [s_idx + 1, expected_stands[s_idx]])
+		_assert_true(vase_count == expected_stands[s_idx] and all_perched, "Stage %d spawns %d vase(s) perched ON_STAND >= 0.70m" % [s_idx + 1, expected_stands[s_idx]])
+
+		var stands_ok: bool = true
+		for st in level.sofa_stands:
+			var sdef_idx: int = level.sofa_stands.find(st)
+			var sdef: Dictionary = (sdata["sofa_stands"] as Array)[sdef_idx]
+			var sofa_side: float = -1.0 if int(sdef.get("sofa_side", -1)) < 0 else 1.0
+			var stand_rect := Rect2(st.position.x - 0.35, st.position.z - 0.35, 0.70, 0.70)
+			var sofa_center := Vector2(st.position.x + sofa_side * 1.18, st.position.z - 0.02)
+			var sofa_rect := Rect2(sofa_center.x - 0.78, sofa_center.y - 0.39, 1.56, 0.78)
+			var in_rm: bool = false
+			for rm in srooms:
+				if (rm["rect"] as Rect2).grow(0.05).encloses(stand_rect) and (rm["rect"] as Rect2).grow(0.05).encloses(sofa_rect):
+					in_rm = true
+					break
+			if not in_rm:
+				stands_ok = false
+				print("  BAD STAND/SOFA BOUNDS: stage=", s_idx + 1, " stand=", stand_rect, " sofa=", sofa_rect)
+			for wdef in swalls:
+				var wr: Rect2 = wdef["rect"]
+				if wr.intersects(stand_rect) or wr.intersects(sofa_rect):
+					stands_ok = false
+					print("  STAND/SOFA WALL OVERLAP: stage=", s_idx + 1, " wall=", wr, " stand=", stand_rect, " sofa=", sofa_rect)
+			for w in swins:
+				var wpos: Vector3 = w["pos"]
+				var span: float = float(w["span"])
+				var gap_r: Rect2 = Rect2(wpos.x - span * 0.5, wpos.z - 0.35, span, 0.70) if (str(w["side"]) == "north" or str(w["side"]) == "south") else Rect2(wpos.x - 0.35, wpos.z - span * 0.5, 0.70, span)
+				if gap_r.intersects(stand_rect) or gap_r.intersects(sofa_rect):
+					stands_ok = false
+					print("  STAND/SOFA WINDOW OVERLAP: stage=", s_idx + 1, " win=", gap_r)
+		_assert_true(stands_ok, "Stage %d: sofa stands and sofas clear of walls & windows" % [s_idx + 1])
+
+	# 11a. Kick #1 knocks vase off stand WITHOUT breaking even toward North wall right behind it
+	level.forced_golden_egg_outcome = 0
+	level.load_stage(0)
+	await _wait_frames(3)
+	var v1: KickableObject3D = _find_obj_by_type(level, "vase")
+	_assert_true(v1 != null and v1.is_vase_on_stand(), "Stage 1 vase starts ON_STAND")
+	v1.receive_kick(Vector3(0, 0, -1), 16.0, true)
+	_assert_true(v1.vase_state == KickableObject3D.VaseState.KNOCKING_OFF, "Kick #1 transitions vase to KNOCKING_OFF")
+	var broke_on_first: bool = false
+	for _i in range(60):
+		await physics_frame
+		if v1.vase_state == KickableObject3D.VaseState.BROKEN:
+			broke_on_first = true
+	_assert_true(not broke_on_first and v1.vase_state == KickableObject3D.VaseState.ON_FLOOR, "Vase survives Kick #1 off stand (even toward North wall) and settles ON_FLOOR")
+
+	# 11b. Kick #2 into North wall with forced NO egg breaks vase and spawns NO golden_egg
+	v1.position = Vector3(3.45, 0.0, -2.5)
+	v1.vel_xz = Vector3.ZERO
+	v1.height_y = 0.0
+	v1.vel_y = 0.0
+	v1.was_kicked_timer = 0.0
+	v1.receive_kick(Vector3(0, 0, -1), 16.0, true)
+	for _i in range(50):
+		await physics_frame
+		if v1.vase_state == KickableObject3D.VaseState.BROKEN:
+			break
+	_assert_true(v1.vase_state == KickableObject3D.VaseState.BROKEN, "Kick #2 into wall breaks the vase")
+	_assert_true(int(gs.get("objects_cleaned")) >= 1, "Broken vase increments objects_cleaned")
+	_assert_true(_find_obj_by_type(level, "golden_egg") == null, "forced_golden_egg_outcome=0 spawns NO golden_egg")
+
+	# 11c. Kick #2 into wall with forced YES spawns Golden Egg; kicking it clears Stage 1 room completely!
+	level.forced_golden_egg_outcome = 1
+	level.load_stage(0)
+	await _wait_frames(3)
+	var v2: KickableObject3D = _find_obj_by_type(level, "vase")
+	v2.receive_kick(Vector3(0, 0, -1), 15.0, false)
+	for _i in range(45):
+		await physics_frame
+		if v2.vase_state == KickableObject3D.VaseState.ON_FLOOR:
+			break
+	v2.position = Vector3(3.45, 0.0, -2.5)
+	v2.vel_xz = Vector3.ZERO
+	v2.height_y = 0.0
+	v2.vel_y = 0.0
+	v2.receive_kick(Vector3(0, 0, -1), 16.0, true)
+	for _i in range(50):
+		await physics_frame
+		if v2.vase_state == KickableObject3D.VaseState.BROKEN:
+			break
+	await _wait_frames(2)
+	var egg1: KickableObject3D = _find_obj_by_type(level, "golden_egg")
+	_assert_true(egg1 != null, "forced_golden_egg_outcome=1 spawns a golden_egg on wall shatter")
+	if egg1 != null:
+		var s1_room: Rect2 = (level.stage_data["rooms"] as Array)[0]["rect"]
+		_assert_true(egg1.is_bonus_only and s1_room.has_point(Vector2(egg1.global_position.x, egg1.global_position.z)), "Spawned golden_egg is bonus-only and inside room bounds")
+		var egg_cleared := [false]
+		gs.connect("stage_cleared", func(_summary): egg_cleared[0] = true)
+		var score_before_egg: int = int(gs.get("score"))
+		egg1.receive_kick(Vector3(0, 0, 1), 12.0, false)
+		await _wait_frames(4)
+		_assert_true((gs.get("easter_eggs_found") as Array).has("golden_egg"), "Kicking golden_egg records 'golden_egg' Easter egg")
+		_assert_true(int(gs.get("score")) >= score_before_egg + 500, "Kicking golden_egg awards +500 bonus score")
+		_assert_true(egg_cleared[0] and level.overlay.visible and level.overlay.title_label.text.contains("CLEAR"), "Kicking golden_egg clears Stage 1 room completely and shows Victory overlay")
+
+	# 11d. Multi-room isolation on Stage 2: Playroom golden egg clears Playroom ONLY, leaves Kitchen INSIDE!
+	level.forced_golden_egg_outcome = 1
+	level.load_stage(1)
+	await _wait_frames(3)
+	var playroom_rect: Rect2 = (level.stage_data["rooms"] as Array)[0]["rect"]
+	var kitchen_rect: Rect2 = (level.stage_data["rooms"] as Array)[1]["rect"]
+	var pvase: KickableObject3D = null
+	for obj in level.objects:
+		if obj.type_id == "vase" and playroom_rect.has_point(Vector2(obj.global_position.x, obj.global_position.z)):
+			pvase = obj
+			break
+	_assert_true(pvase != null, "Stage 2 Playroom contains a vase on sofa stand")
+	if pvase != null:
+		pvase.receive_kick(Vector3(0, 0, 1), 14.0, false)
+		for _i in range(45):
+			await physics_frame
+			if pvase.vase_state == KickableObject3D.VaseState.ON_FLOOR:
+				break
+		pvase.position = Vector3(-0.82, 0.0, -3.2)
+		pvase.vel_xz = Vector3.ZERO
+		pvase.height_y = 0.0
+		pvase.vel_y = 0.0
+		pvase.receive_kick(Vector3(-1, 0, 0), 16.0, true)
+		# Kick North into the solid North wall beside the Playroom window (x=-0.82 is solid wall!)
+		pvase.vel_xz = Vector3(0, 0, -14.0)
+		for _i in range(50):
+			await physics_frame
+			if pvase.vase_state == KickableObject3D.VaseState.BROKEN:
+				break
+		await _wait_frames(2)
+		var pegg: KickableObject3D = _find_obj_by_type(level, "golden_egg")
+		_assert_true(pegg != null, "Stage 2 Playroom vase spawns golden_egg")
+		if pegg != null:
+			pegg.receive_kick(Vector3(0, 0, 1), 12.0, false)
+			await _wait_frames(3)
+			var playroom_left: int = 0
+			var kitchen_inside: int = 0
+			for obj in level.objects:
+				if obj == pegg or obj.state != KickableObject3D.State.INSIDE:
+					continue
+				var o2 := Vector2(obj.global_position.x, obj.global_position.z)
+				if playroom_rect.has_point(o2):
+					playroom_left += 1
+				elif kitchen_rect.has_point(o2):
+					kitchen_inside += 1
+			_assert_true(playroom_left == 0, "Stage 2 Playroom golden egg clears ALL Playroom objects (left=%d)" % playroom_left)
+			_assert_true(kitchen_inside > 0 and bool(gs.get("stage_active")), "Stage 2 Kitchen objects remain INSIDE and stage stays active (kitchen=%d)" % kitchen_inside)
+
+	level.forced_golden_egg_outcome = -1
+
 	print("=== Crazy Leg 64 tests finished with %d failure(s) ===" % _failures)
 	quit(0 if _failures == 0 else 1)
 

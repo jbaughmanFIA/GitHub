@@ -7,17 +7,19 @@ var vel: Vector3 = Vector3.ZERO
 var spin: Vector3 = Vector3.ZERO
 var _life: float = 0.0
 var _duration: float = 1.3
+var _base_alpha: float = 0.85
 var _mesh: MeshInstance3D
 
 
-func setup(dir_xz: Vector3, speed: float) -> void:
+func setup(dir_xz: Vector3, speed: float, shard_color: Color = Color(0.76, 0.94, 1.0, 0.85)) -> void:
 	_mesh = MeshInstance3D.new()
 	var pr := PrismMesh.new()
 	var s: float = randf_range(0.14, 0.32)
 	pr.size = Vector3(s, s * 1.2, 0.04)
 	_mesh.mesh = pr
 	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.76, 0.94, 1.0, 0.85)
+	mat.albedo_color = shard_color
+	_base_alpha = shard_color.a
 	mat.roughness = 0.1
 	mat.metallic = 0.25
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
@@ -53,4 +55,4 @@ func _process(delta: float) -> void:
 	scale = Vector3.ONE * lerpf(1.0, 0.3, maxf(0.0, (t - 0.65) / 0.35))
 	var mat: StandardMaterial3D = _mesh.material_override as StandardMaterial3D
 	if mat:
-		mat.albedo_color.a = alpha * 0.85
+		mat.albedo_color.a = alpha * _base_alpha

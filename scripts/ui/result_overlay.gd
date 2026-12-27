@@ -85,7 +85,7 @@ func show_victory(summary: Dictionary) -> void:
 		int(summary.get("windows_smashed", 0)),
 		maxi(1, int(summary.get("max_combo", 1))),
 		int(summary.get("easter_eggs_count", 0)),
-		int(summary.get("easter_eggs_total", 4)),
+		int(summary.get("easter_eggs_total", GameState.TOTAL_EASTER_EGGS)),
 	]
 	quote_label.text = WIN_QUOTES[stage_idx % WIN_QUOTES.size()]
 	btn_primary.text = "NEXT STAGE" if has_next else "PLAY STAGE 1"
@@ -110,7 +110,7 @@ func show_failed(summary: Dictionary) -> void:
 		int(summary.get("total", 0)),
 		int(summary.get("score", 0)),
 		int(summary.get("easter_eggs_count", 0)),
-		int(summary.get("easter_eggs_total", 4)),
+		int(summary.get("easter_eggs_total", GameState.TOTAL_EASTER_EGGS)),
 	]
 	quote_label.text = LOSE_QUOTES[stage_idx % LOSE_QUOTES.size()]
 	btn_primary.visible = false

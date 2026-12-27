@@ -10,6 +10,7 @@ const PHONE_SCENE: PackedScene = preload("res://scenes/entities/portable_phone.t
 
 const CAM_OFFSET := Vector3(0.0, 12.6, 11.2)
 const CAM_FOV: float = 42.0
+const GOLDEN_EGG_SPAWN_CHANCE: float = 0.55
 
 @onready var world_layer: Node3D = $WorldLayer
 @onready var entities_layer: Node3D = $EntitiesLayer
@@ -23,6 +24,8 @@ var player: Player3D
 var phone: PortablePhone3D
 var windows: Array[HouseWindow3D] = []
 var objects: Array[KickableObject3D] = []
+var sofa_stands: Array[Node3D] = []
+var forced_golden_egg_outcome: int = -1  # -1=random(55%), 1=always spawn, 0=never spawn
 
 var _hitstop_timer: float = 0.0
 var _shake_trauma: float = 0.0
@@ -34,6 +37,7 @@ var _last_tick_sec: int = -1
 var _world_rect: Rect2 = Rect2(-12, -9, 24, 19)
 var _cam_look_target: Vector3 = Vector3.ZERO
 var _spinning_carts: Array[Dictionary] = []
+var _golden_waves: Array[Dictionary] = []
 
 
 func _ready() -> void:
@@ -62,6 +66,7 @@ func load_stage(stage_idx: int) -> void:
 	_build_environment()
 	_build_walls()
 	_build_windows()
+	_build_sofa_stands()
 	_spawn_phone_player_and_objects()
 
 	_hitstop_timer = 0.0
@@ -92,7 +97,9 @@ func _clear_stage() -> void:
 		child.queue_free()
 	windows.clear()
 	objects.clear()
+	sofa_stands.clear()
 	_spinning_carts.clear()
+	_golden_waves.clear()
 	player = null
 	phone = null
 
@@ -162,6 +169,7 @@ func _build_walls() -> void:
 		body.collision_layer = 1  # Layer 1: walls
 		body.collision_mask = 0
 		body.position = Vector3(rect.get_center().x, 0.0, rect.get_center().y)
+		body.add_to_group("house_walls")
 
 		var col := CollisionShape3D.new()
 		var box_s := BoxShape3D.new()
@@ -204,6 +212,42 @@ func _build_windows() -> void:
 		windows.append(win)
 
 
+func _build_sofa_stands() -> void:
+	for sdef in stage_data.get("sofa_stands", []):
+		var built: Dictionary = N64MeshFactory.build_sofa_stand(int(sdef.get("sofa_side", -1)))
+		var root: Node3D = built["root"]
+		root.position = sdef["pos"]
+
+		# Solid sofa body on Layer 1 (NOT house_walls, so vases only shatter on real house walls)
+		var sofa_body := StaticBody3D.new()
+		sofa_body.collision_layer = 1
+		sofa_body.collision_mask = 0
+		sofa_body.add_to_group("sofa_props")
+		var sofa_col := CollisionShape3D.new()
+		var sofa_box := BoxShape3D.new()
+		sofa_box.size = Vector3(1.56, 2.0, 0.78)
+		sofa_col.shape = sofa_box
+		sofa_col.position = (built["sofa_offset"] as Vector3) + Vector3(0, 1.0, 0)
+		sofa_body.add_child(sofa_col)
+		root.add_child(sofa_body)
+
+		# Stand body on Layer 5 (16) so player collides solidly while perched vase never snags on it!
+		var stand_body := StaticBody3D.new()
+		stand_body.collision_layer = 16
+		stand_body.collision_mask = 0
+		stand_body.add_to_group("sofa_stands")
+		var stand_col := CollisionShape3D.new()
+		var stand_box := BoxShape3D.new()
+		stand_box.size = Vector3(0.70, 1.0, 0.70)
+		stand_col.shape = stand_box
+		stand_col.position = Vector3(0, 0.5, 0)
+		stand_body.add_child(stand_col)
+		root.add_child(stand_body)
+
+		world_layer.add_child(root)
+		sofa_stands.append(root)
+
+
 func _spawn_phone_player_and_objects() -> void:
 	if stage_data.has("phone_pos"):
 		phone = PHONE_SCENE.instantiate()
@@ -221,7 +265,7 @@ func _spawn_phone_player_and_objects() -> void:
 		var obj: KickableObject3D = OBJECT_SCENE.instantiate()
 		obj.position = odef["pos"]
 		entities_layer.add_child(obj)
-		obj.setup(str(odef["type"]), false)
+		obj.setup(str(odef["type"]), false, bool(odef.get("on_stand", false)))
 		obj.reset_physics_interpolation()
 		_connect_object_signals(obj)
 		objects.append(obj)
@@ -232,6 +276,9 @@ func _connect_object_signals(obj: KickableObject3D) -> void:
 	obj.bowling_impact.connect(_on_bowling_impact)
 	obj.kitten_launched.connect(_on_kitten_launched)
 	obj.golden_cart_popped.connect(_on_golden_cart_popped)
+	obj.vase_knocked_off_stand.connect(_on_vase_knocked_off_stand)
+	obj.vase_broken.connect(_on_vase_broken)
+	obj.golden_egg_kicked.connect(_on_golden_egg_kicked)
 
 
 func _configure_camera() -> void:
@@ -271,6 +318,22 @@ func _process(delta: float) -> void:
 		if float(entry["life"]) >= 1.8:
 			cart.queue_free()
 			_spinning_carts.remove_at(i)
+
+	# Animate expanding Golden Egg shockwave rings!
+	for i in range(_golden_waves.size() - 1, -1, -1):
+		var we: Dictionary = _golden_waves[i]
+		var wlife: float = float(we["life"]) + delta
+		we["life"] = wlife
+		var wave_node: MeshInstance3D = we["node"]
+		var wmat: StandardMaterial3D = we["mat"]
+		var wt: float = clampf(wlife / 0.55, 0.0, 1.0)
+		var wscale: float = lerpf(0.5, 11.0, wt)
+		wave_node.scale = Vector3(wscale, 1.0, wscale)
+		if wmat != null:
+			wmat.albedo_color.a = (1.0 - wt) * 0.88
+		if wlife >= 0.55:
+			wave_node.queue_free()
+			_golden_waves.remove_at(i)
 
 	_update_camera(delta)
 
@@ -428,6 +491,171 @@ func _on_golden_cart_popped(world_pos: Vector3) -> void:
 	hud.show_mom_banner("SECRET: Found the Golden 64-Bit Cartridge! (+500!)", 3.5)
 
 
+func _on_vase_knocked_off_stand(world_pos: Vector3) -> void:
+	AudioManager.play_sfx("glass_crack", 1.32, -4.0)
+	_spawn_floating_text(world_pos + Vector3(0, 0.7, 0), "OFF THE STAND! SMASH ON WALL!", Color(0.68, 0.92, 1.0), 40, 1.35)
+
+
+func _on_vase_broken(vase: KickableObject3D, smash_pos: Vector3, wall_normal: Vector3) -> void:
+	var shard_colors: Array[Color] = [
+		Color(0.22, 0.44, 0.92, 0.96),
+		Color(0.98, 0.97, 0.93, 0.96),
+		Color(1.0, 0.84, 0.20, 0.96),
+	]
+	_spawn_colored_shards(smash_pos, wall_normal, 14, 7.6, shard_colors)
+	AudioManager.play_sfx("glass_shatter", randf_range(1.16, 1.30), -2.5)
+	_add_shake(0.52, -wall_normal)
+	_hitstop_timer = 0.02
+
+	if not GameState.stage_active:
+		return
+
+	GameState.register_object_cleaned(vase.points, false)
+	if GameState.objects_cleaned >= GameState.objects_total:
+		_trigger_stage_victory()
+		return
+
+	var spawn_egg: bool = (forced_golden_egg_outcome == 1) if forced_golden_egg_outcome >= 0 else (randf() < GOLDEN_EGG_SPAWN_CHANCE)
+	if spawn_egg:
+		var egg_pos := Vector3(vase.global_position.x, 0.0, vase.global_position.z) + wall_normal * 0.55
+		var egg: KickableObject3D = OBJECT_SCENE.instantiate()
+		egg.position = egg_pos
+		entities_layer.add_child(egg)
+		egg.setup("golden_egg", true, false)
+		_connect_object_signals(egg)
+		egg.vel_xz = wall_normal * 3.4
+		egg.vel_y = 6.6
+		egg.height_y = 0.42
+		egg.reset_physics_interpolation()
+		objects.append(egg)
+
+		AudioManager.play_sfx("easter_egg", 1.05, -2.0)
+		_spawn_floating_text(smash_pos + Vector3(0, 0.95, 0), "GOLDEN EGG!! KICK TO CLEAR ROOM!", Color(1.0, 0.90, 0.20), 50, 1.7)
+		hud.show_mom_banner("SECRET: Golden Egg popped out! Kick it to clear the room!", 4.2)
+	else:
+		_spawn_floating_text(smash_pos + Vector3(0, 0.65, 0), "SMASH! +%d (NO EGG)" % vase.points, Color(0.75, 0.88, 1.0), 44, 1.25)
+		hud.show_mom_banner("Vase smashed! No golden egg this time!", 2.8)
+
+
+func _on_golden_egg_kicked(egg: KickableObject3D, origin_pos: Vector3, _kick_dir: Vector3) -> void:
+	egg.consume_golden_egg()
+	if not GameState.stage_active:
+		return
+
+	# Award bonus & record Easter egg BEFORE launching objects so victory summary includes both!
+	GameState.add_bonus_score(500)
+	GameState.register_easter_egg("golden_egg", "Golden Egg Room Clear!")
+
+	_spawn_golden_wave(origin_pos)
+	var gold_colors: Array[Color] = [Color(1.0, 0.88, 0.22, 0.95)]
+	_spawn_colored_shards(origin_pos + Vector3(0, 0.55, 0), Vector3.FORWARD, 18, 9.2, gold_colors, true)
+	AudioManager.play_sfx("easter_egg", 1.0, -1.5)
+	AudioManager.play_sfx("kick_heavy", 1.08, -2.0)
+	_add_shake(0.85)
+	_hitstop_timer = 0.035
+	_spawn_floating_text(origin_pos + Vector3(0, 1.15, 0), "GOLDEN EGG BLAST! ROOM CLEARED! +500", Color(1.0, 0.92, 0.22), 52, 1.8)
+	hud.show_mom_banner("GOLDEN EGG!! ENTIRE ROOM BLASTED CLEAN!", 4.2)
+
+	var target_room_idx: int = _get_room_index_for_pos(origin_pos)
+	var bonus_objs: Array[KickableObject3D] = []
+	var main_objs: Array[KickableObject3D] = []
+	for obj in objects:
+		if obj == egg or obj.state != KickableObject3D.State.INSIDE:
+			continue
+		if _get_room_index_for_pos(obj.global_position) == target_room_idx:
+			if obj.is_bonus_only:
+				bonus_objs.append(obj)
+			else:
+				main_objs.append(obj)
+
+	# Launch bonus-only objects first so last mandatory object victory doesn't skip bonus points!
+	for obj in bonus_objs:
+		var bwin: HouseWindow3D = _find_best_window_for_room(target_room_idx, obj.global_position)
+		if bwin != null:
+			bwin.force_shatter()
+			obj.launch_through_window(bwin.position, bwin.outward_normal)
+	for obj in main_objs:
+		var mwin: HouseWindow3D = _find_best_window_for_room(target_room_idx, obj.global_position)
+		if mwin != null:
+			mwin.force_shatter()
+			obj.launch_through_window(mwin.position, mwin.outward_normal)
+
+
+func _spawn_colored_shards(origin: Vector3, normal: Vector3, count: int, max_speed: float, colors: Array[Color], full_circle: bool = false) -> void:
+	var base_dir: Vector3 = Vector3(normal.x, 0.0, normal.z)
+	if base_dir.length() < 0.01:
+		base_dir = Vector3.FORWARD
+	base_dir = base_dir.normalized()
+	for i in range(count):
+		var shard := GlassShard3D.new()
+		var spread: float = randf_range(-PI, PI) if full_circle else randf_range(-1.1, 1.1)
+		var dir: Vector3 = base_dir.rotated(Vector3.UP, spread)
+		var col: Color = colors[i % colors.size()]
+		shard.position = origin + Vector3(randf_range(-0.18, 0.18), randf_range(-0.08, 0.24), randf_range(-0.18, 0.18))
+		shard.setup(dir, randf_range(max_speed * 0.35, max_speed), col)
+		fx_layer.add_child(shard)
+
+
+func _spawn_golden_wave(origin_pos: Vector3) -> void:
+	var wave := MeshInstance3D.new()
+	var torus := TorusMesh.new()
+	torus.inner_radius = 0.72
+	torus.outer_radius = 0.92
+	torus.rings = 32
+	torus.ring_segments = 10
+	wave.mesh = torus
+	var wmat := N64MeshFactory.make_mat(Color(1.0, 0.90, 0.24, 0.88), "", 0.15, 0.4, Color(1.0, 0.78, 0.12), true, Vector3.ONE, false)
+	wave.material_override = wmat
+	wave.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	wave.position = Vector3(origin_pos.x, 0.25, origin_pos.z)
+	wave.scale = Vector3(0.5, 1.0, 0.5)
+	fx_layer.add_child(wave)
+	_golden_waves.append({"node": wave, "mat": wmat, "life": 0.0})
+
+
+func _get_room_index_for_pos(pos: Vector3) -> int:
+	var rooms: Array = stage_data.get("rooms", [])
+	if rooms.is_empty():
+		return 0
+	var p2 := Vector2(pos.x, pos.z)
+	for i in range(rooms.size()):
+		if (rooms[i]["rect"] as Rect2).has_point(p2):
+			return i
+	for i in range(rooms.size()):
+		if (rooms[i]["rect"] as Rect2).grow(0.4).has_point(p2):
+			return i
+	var best_idx: int = 0
+	var best_dist: float = INF
+	for i in range(rooms.size()):
+		var d: float = p2.distance_squared_to((rooms[i]["rect"] as Rect2).get_center())
+		if d < best_dist:
+			best_dist = d
+			best_idx = i
+	return best_idx
+
+
+func _find_best_window_for_room(room_idx: int, obj_pos: Vector3) -> HouseWindow3D:
+	if windows.is_empty():
+		return null
+	var rooms: Array = stage_data.get("rooms", [])
+	var candidates: Array[HouseWindow3D] = []
+	if room_idx >= 0 and room_idx < rooms.size():
+		var room_rect: Rect2 = (rooms[room_idx]["rect"] as Rect2).grow(0.85)
+		for w in windows:
+			if room_rect.has_point(Vector2(w.position.x, w.position.z)):
+				candidates.append(w)
+	if candidates.is_empty():
+		candidates = windows
+	var best_win: HouseWindow3D = candidates[0]
+	var best_d: float = INF
+	for w in candidates:
+		var d: float = obj_pos.distance_squared_to(w.position)
+		if d < best_d:
+			best_d = d
+			best_win = w
+	return best_win
+
+
 func _on_object_cleaned(obj: KickableObject3D, win_pos: Vector3) -> void:
 	# EASTER EGG: Basketball long-shot (> 4.5m) or bank shot off wall!
 	if obj.type_id == "basketball" and (obj.kick_origin_pos.distance_to(win_pos) >= 4.5 or obj.bounced_wall_count >= 1):
@@ -452,15 +680,21 @@ func _on_object_cleaned(obj: KickableObject3D, win_pos: Vector3) -> void:
 			_spawn_floating_text(win_pos + Vector3(0, 0.45, 0), "+%d" % awarded, Color(1.0, 0.95, 0.55), 42)
 		AudioManager.play_sfx("score_pop", 1.0 + minf(0.4, (combo - 1) * 0.08), -5.0)
 
-	# Victory check ignores bonus-only kittens!
+	# Victory check ignores bonus-only kittens & golden eggs!
 	if GameState.objects_cleaned >= GameState.objects_total and GameState.stage_active:
-		var summary: Dictionary = GameState.finish_stage_clear()
-		if player:
-			player.controls_enabled = false
-		AudioManager.stop_charge_hum()
-		AudioManager.stop_bgm()
-		AudioManager.play_sfx("win", 1.0, -2.0)
-		overlay.show_victory(summary)
+		_trigger_stage_victory()
+
+
+func _trigger_stage_victory() -> void:
+	if not GameState.stage_active:
+		return
+	var summary: Dictionary = GameState.finish_stage_clear()
+	if player:
+		player.controls_enabled = false
+	AudioManager.stop_charge_hum()
+	AudioManager.stop_bgm()
+	AudioManager.play_sfx("win", 1.0, -2.0)
+	overlay.show_victory(summary)
 
 
 func _on_resume() -> void:

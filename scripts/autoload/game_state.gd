@@ -12,7 +12,7 @@ signal stage_failed(summary: Dictionary)
 
 const COMBO_WINDOW: float = 3.2
 const GRANDMA_WINDOW: float = 35.0
-const TOTAL_EASTER_EGGS: int = 4
+const TOTAL_EASTER_EGGS: int = 5
 const SAVE_PATH: String = "user://crazy_leg_64_save.cfg"
 
 var current_stage: int = 0

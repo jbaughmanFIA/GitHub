@@ -451,6 +451,34 @@ static func build_object_mesh(type_id: String) -> Dictionary:
 				_add_sphere(root, 0.038, Vector3(sx * 0.8, 0.58, 0.385), mat_eye, 10, 6, Vector3.ONE, false)
 			_add_sphere(root, 0.042, Vector3(0, 0.52, 0.398), mat_pink, 10, 6, Vector3.ONE, false)
 
+		"vase":
+			var mat_cobalt := make_mat(Color(0.16, 0.38, 0.88), "", 0.22, 0.12)
+			var mat_porcelain := make_mat(Color(0.98, 0.97, 0.93), "", 0.20, 0.05)
+			var mat_stem := make_mat(Color(0.24, 0.72, 0.28), "", 0.62)
+			_add_cyl(root, 0.14, 0.17, 0.08, Vector3(0, 0.04, 0), mat_porcelain, 22)
+			_add_sphere(root, 0.25, Vector3(0, 0.31, 0), mat_cobalt, 26, 16, Vector3(1.0, 1.15, 1.0))
+			_add_cyl(root, 0.238, 0.238, 0.075, Vector3(0, 0.31, 0), mat_porcelain, 24, Vector3.ZERO, false)
+			_add_torus(root, 0.21, 0.255, Vector3(0, 0.31, 0), mat_gold, Vector3.ZERO, false)
+			_add_cyl(root, 0.11, 0.15, 0.24, Vector3(0, 0.61, 0), mat_cobalt, 22)
+			_add_torus(root, 0.09, 0.14, Vector3(0, 0.73, 0), mat_gold, Vector3.ZERO, false)
+			# Two cheerful rounded cartoon flowers peeking out of the neck!
+			_add_cyl(root, 0.018, 0.022, 0.24, Vector3(-0.04, 0.78, 0.02), mat_stem, 10, Vector3(0.08, 0, 0.22), false)
+			_add_sphere(root, 0.078, Vector3(-0.07, 0.90, 0.04), mat_gold, 14, 10, Vector3(1.1, 0.78, 1.1), false)
+			_add_sphere(root, 0.036, Vector3(-0.07, 0.935, 0.05), mat_white, 10, 6, Vector3.ONE, false)
+			_add_cyl(root, 0.018, 0.022, 0.28, Vector3(0.05, 0.80, -0.02), mat_stem, 10, Vector3(-0.10, 0, -0.24), false)
+			_add_sphere(root, 0.082, Vector3(0.09, 0.94, -0.04), mat_pink, 14, 10, Vector3(1.1, 0.78, 1.1), false)
+			_add_sphere(root, 0.038, Vector3(0.09, 0.975, -0.04), mat_gold, 10, 6, Vector3.ONE, false)
+
+		"golden_egg":
+			var mat_egg_gold := make_mat(Color(1.0, 0.86, 0.18), "", 0.16, 0.88, Color(0.85, 0.56, 0.06), false, Vector3.ONE, false)
+			var mat_halo := make_mat(Color(1.0, 0.92, 0.30, 0.72), "", 0.12, 0.3, Color(1.0, 0.78, 0.12), true, Vector3.ONE, false)
+			_add_sphere(root, 0.28, Vector3(0, 0.34, 0), mat_egg_gold, 28, 16, Vector3(0.88, 1.24, 0.88))
+			_add_sphere(root, 0.19, Vector3(0, 0.50, 0), mat_egg_gold, 22, 12, Vector3(0.92, 1.05, 0.92), false)
+			_add_sphere(root, 0.075, Vector3(0.0, 0.69, 0.04), mat_glint, 12, 8, Vector3(1.15, 0.85, 1.15), false)
+			_add_sphere(root, 0.048, Vector3(-0.11, 0.50, 0.17), mat_glint, 10, 6, Vector3.ONE, false)
+			var halo := _add_torus(root, 0.36, 0.44, Vector3(0, 0.08, 0), mat_halo, Vector3.ZERO, false)
+			result["halo"] = halo
+
 		_:
 			_add_sphere(root, 0.36, Vector3(0, 0.36, 0), mat_gold, 24, 14)
 
@@ -553,3 +581,52 @@ static func build_picket_fence(length: float) -> Node3D:
 		var px: float = -length * 0.5 + (float(i) / maxf(1.0, float(count - 1))) * length
 		_add_capsule(root, 0.09, 1.02, Vector3(px, 0.51, 0.02), mat_w, Vector3.ZERO, false, Vector3(1.0, 1.0, 0.55))
 	return root
+
+
+static func build_sofa_stand(sofa_side: int = -1) -> Dictionary:
+	"""Builds a rounded wooden sofa end-table stand centered at (0,0,0) (top y=0.72m) beside a plump crimson SM64 sofa."""
+	var root := Node3D.new()
+	var mat_wood := make_mat(Color.WHITE, "res://assets/textures/wood_furniture.png", 0.48)
+	var mat_wood_d := make_mat(Color(0.46, 0.26, 0.12), "", 0.55)
+	var mat_gold := make_mat(Color(1.0, 0.84, 0.20), "", 0.24, 0.68)
+	var mat_doily := make_mat(Color(0.98, 0.96, 0.90), "", 0.82)
+	var mat_plush := make_mat(Color(0.76, 0.18, 0.24), "", 0.68)
+	var mat_plush_trim := make_mat(Color(0.94, 0.88, 0.78), "", 0.72)
+	var mat_pillow := make_mat(Color(1.0, 0.82, 0.24), "", 0.66)
+
+	# Rounded wooden sofa stand (centered at local 0,0,0; top y = 0.72m)
+	_add_rounded_slab(root, Vector3(0.72, 0.10, 0.72), Vector3(0, 0.67, 0), mat_wood, 0.05)
+	_add_rounded_slab(root, Vector3(0.58, 0.40, 0.58), Vector3(0, 0.40, 0), mat_wood, 0.06)
+	for sx in [-0.24, 0.24]:
+		for sz in [-0.24, 0.24]:
+			_add_capsule(root, 0.052, 0.24, Vector3(sx, 0.12, sz), mat_wood_d)
+	_add_sphere(root, 0.048, Vector3(0, 0.44, 0.31), mat_gold, 12, 8, Vector3.ONE, false)
+	_add_cyl(root, 0.25, 0.25, 0.014, Vector3(0, 0.728, 0), mat_doily, 22, Vector3.ZERO, false)
+
+	# Plump rounded crimson SM64 sofa beside the stand (facing +Z South toward camera)
+	var side_sign: float = -1.0 if sofa_side < 0 else 1.0
+	var sofa_x: float = side_sign * 1.18
+	var sofa_offset := Vector3(sofa_x, 0.0, -0.02)
+	var sofa := Node3D.new()
+	sofa.position = sofa_offset
+	root.add_child(sofa)
+
+	_add_rounded_slab(sofa, Vector3(1.44, 0.28, 0.72), Vector3(0, 0.24, 0), mat_plush, 0.08)
+	for cx in [-0.33, 0.33]:
+		_add_rounded_slab(sofa, Vector3(0.60, 0.16, 0.58), Vector3(cx, 0.42, 0.06), mat_plush, 0.07)
+	_add_rounded_slab(sofa, Vector3(1.46, 0.54, 0.22), Vector3(0, 0.66, -0.26), mat_plush, 0.09)
+	_add_rounded_slab(sofa, Vector3(1.38, 0.06, 0.20), Vector3(0, 0.90, -0.26), mat_plush_trim, 0.025, false)
+	for ax in [-0.70, 0.70]:
+		_add_capsule(sofa, 0.115, 0.72, Vector3(ax, 0.50, 0.0), mat_plush, Vector3(PI * 0.5, 0, 0))
+	for fx in [-0.58, 0.58]:
+		for fz in [-0.24, 0.24]:
+			_add_sphere(sofa, 0.068, Vector3(fx, 0.065, fz), mat_wood_d, 12, 8, Vector3(1.1, 0.85, 1.1))
+	# Tilted golden throw pillow nestled against outer armrest
+	var pillow_x: float = side_sign * 0.46
+	var pillow := _add_rounded_slab(sofa, Vector3(0.30, 0.28, 0.14), Vector3(pillow_x, 0.56, -0.06), mat_pillow, 0.05, false)
+	pillow.rotation = Vector3(-0.32, -side_sign * 0.38, side_sign * 0.22)
+
+	return {
+		"root": root,
+		"sofa_offset": sofa_offset,
+	}

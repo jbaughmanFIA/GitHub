@@ -58,7 +58,7 @@ var _squash: Vector3 = Vector3.ONE
 
 func _ready() -> void:
 	collision_layer = 8  # Layer 4: player
-	collision_mask = 1 | 2  # walls + window_blocker (never snags on clutter!)
+	collision_mask = 1 | 2 | 16  # walls + window_blocker + sofa_stand (never snags on clutter!)
 	accel.max_speed = 6.8
 	accel.sprint_bonus_mult = 1.24
 	accel.sprint_ramp_time = 0.85
@@ -505,7 +505,7 @@ func _soft_nudge_kickables(delta: float) -> void:
 		if not (node is KickableObject3D):
 			continue
 		var obj: KickableObject3D = node
-		if obj.state != KickableObject3D.State.INSIDE or obj.was_kicked_timer > 0.2:
+		if obj.state != KickableObject3D.State.INSIDE or obj.was_kicked_timer > 0.2 or obj.is_vase_on_stand():
 			continue
 		var diff: Vector3 = obj.global_position - global_position
 		diff.y = 0.0

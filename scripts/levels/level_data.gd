@@ -203,6 +203,31 @@ const OBJECT_CATALOG: Dictionary = {
 		"kick_resist": 0.32,
 		"scale_y": 0.96,
 	},
+	# Decorative breakable vase & Golden Egg room-clear!
+	"vase": {
+		"name": "Porcelain Vase",
+		"category": "decor",
+		"mass": 0.85,
+		"radius": 0.34,
+		"friction": 5.2,
+		"restitution": 0.45,
+		"points": 180,
+		"is_pet": false,
+		"kick_resist": 0.30,
+		"scale_y": 1.05,
+	},
+	"golden_egg": {
+		"name": "Golden Egg",
+		"category": "special",
+		"mass": 0.55,
+		"radius": 0.36,
+		"friction": 4.2,
+		"restitution": 0.72,
+		"points": 500,
+		"is_pet": false,
+		"kick_resist": 0.15,
+		"scale_y": 0.85,
+	},
 }
 
 
@@ -329,10 +354,13 @@ static func _build_stage_1() -> Dictionary:
 		"windows": windows,
 		"phone_pos": Vector3(-5.1, 0.0, -2.7),
 		"player_spawn": Vector3(-3.0, 0.0, 0.0),
+		"sofa_stands": [
+			{"pos": Vector3(3.45, 0.0, -3.12), "sofa_side": -1},
+		],
 		"objects": [
 			{"type": "coffee_table", "pos": Vector3(0.0, 0.0, 0.0)},
 			{"type": "lamp_table", "pos": Vector3(-3.8, 0.0, -2.2)},
-			{"type": "tv_crt", "pos": Vector3(4.3, 0.0, -2.2)},
+			{"type": "tv_crt", "pos": Vector3(5.0, 0.0, -2.2)},
 			{"type": "soccer_ball", "pos": Vector3(-1.8, 0.0, 1.8)},
 			{"type": "basketball", "pos": Vector3(2.2, 0.0, 1.9)},
 			{"type": "beach_ball", "pos": Vector3(0.2, 0.0, -2.1)},
@@ -342,6 +370,7 @@ static func _build_stage_1() -> Dictionary:
 			{"type": "skateboard", "pos": Vector3(2.1, 0.0, -1.5)},
 			{"type": "cat", "pos": Vector3(0.0, 0.0, 2.3)},
 			{"type": "hamster_ball", "pos": Vector3(-2.3, 0.0, 0.3)},
+			{"type": "vase", "pos": Vector3(3.45, 0.0, -3.12), "on_stand": true},
 		],
 	}
 
@@ -385,29 +414,35 @@ static func _build_stage_2() -> Dictionary:
 		"windows": windows,
 		"phone_pos": Vector3(-6.4, 0.0, -3.1),
 		"player_spawn": Vector3(-1.8, 0.0, 0.0),
+		"sofa_stands": [
+			{"pos": Vector3(-0.82, 0.0, -3.62), "sofa_side": -1},
+			{"pos": Vector3(0.82, 0.0, -3.62), "sofa_side": 1},
+		],
 		"objects": [
 			# Playroom (x: -7.2..-0.8, z: -3.6..3.6)
 			{"type": "coffee_table", "pos": Vector3(-4.2, 0.0, 0.0)},
 			{"type": "tv_crt", "pos": Vector3(-6.2, 0.0, -1.6)},
-			{"type": "soccer_ball", "pos": Vector3(-2.6, 0.0, -2.4)},
+			{"type": "soccer_ball", "pos": Vector3(-3.2, 0.0, -2.3)},
 			{"type": "basketball", "pos": Vector3(-5.0, 0.0, 2.3)},
 			{"type": "beach_ball", "pos": Vector3(-1.9, 0.0, 2.4)},
 			{"type": "teddy_bear", "pos": Vector3(-6.2, 0.0, 1.5)},
-			{"type": "toy_robot", "pos": Vector3(-1.8, 0.0, -2.8)},
+			{"type": "toy_robot", "pos": Vector3(-1.8, 0.0, -2.2)},
 			{"type": "toy_truck", "pos": Vector3(-3.8, 0.0, 2.7)},
 			{"type": "skateboard", "pos": Vector3(-4.6, 0.0, -2.3)},
 			{"type": "bunny", "pos": Vector3(-5.8, 0.0, 0.0)},
 			{"type": "hamster_ball", "pos": Vector3(-2.8, 0.0, -1.0)},
+			{"type": "vase", "pos": Vector3(-0.82, 0.0, -3.62), "on_stand": true},
 			# Kitchen (x: 0.8..7.2, z: -3.6..3.6)
 			{"type": "dining_table", "pos": Vector3(4.0, 0.0, 0.0)},
 			{"type": "lamp_table", "pos": Vector3(6.4, 0.0, -2.6)},
-			{"type": "lamp_table", "pos": Vector3(1.8, 0.0, -2.5)},
+			{"type": "lamp_table", "pos": Vector3(2.0, 0.0, -2.1)},
 			{"type": "soccer_ball", "pos": Vector3(2.2, 0.0, 2.4)},
 			{"type": "toy_truck", "pos": Vector3(6.1, 0.0, 2.5)},
 			{"type": "toy_robot", "pos": Vector3(4.1, 0.0, -2.4)},
 			{"type": "skateboard", "pos": Vector3(4.1, 0.0, 2.7)},
 			{"type": "cat", "pos": Vector3(1.9, 0.0, 0.0)},
 			{"type": "corgi", "pos": Vector3(6.4, 0.0, 0.0)},
+			{"type": "vase", "pos": Vector3(0.82, 0.0, -3.62), "on_stand": true},
 		],
 	}
 
@@ -466,32 +501,41 @@ static func _build_stage_3() -> Dictionary:
 		"windows": windows,
 		"phone_pos": Vector3(1.5, 0.0, 4.6),
 		"player_spawn": Vector3(2.2, 0.0, 2.4),
+		"sofa_stands": [
+			{"pos": Vector3(-1.55, 0.0, -5.12), "sofa_side": -1},
+			{"pos": Vector3(1.55, 0.0, -5.12), "sofa_side": 1},
+			{"pos": Vector3(-0.85, 0.0, 0.90), "sofa_side": -1},
+			{"pos": Vector3(0.85, 0.0, 0.90), "sofa_side": 1},
+		],
 		"objects": [
 			# NW Bedroom
 			{"type": "lamp_table", "pos": Vector3(-7.0, 0.0, -4.2)},
-			{"type": "tv_crt", "pos": Vector3(-2.0, 0.0, -4.2)},
+			{"type": "tv_crt", "pos": Vector3(-2.2, 0.0, -3.7)},
 			{"type": "teddy_bear", "pos": Vector3(-5.0, 0.0, -4.0)},
 			{"type": "soccer_ball", "pos": Vector3(-6.2, 0.0, -1.9)},
 			{"type": "skateboard", "pos": Vector3(-3.4, 0.0, -1.7)},
 			{"type": "bunny", "pos": Vector3(-4.5, 0.0, -2.9)},
 			{"type": "beach_ball", "pos": Vector3(-1.8, 0.0, -2.0)},
+			{"type": "vase", "pos": Vector3(-1.55, 0.0, -5.12), "on_stand": true},
 			# NE Kitchen
 			{"type": "dining_table", "pos": Vector3(4.5, 0.0, -2.9)},
 			{"type": "lamp_table", "pos": Vector3(7.3, 0.0, -4.2)},
-			{"type": "basketball", "pos": Vector3(2.0, 0.0, -4.2)},
+			{"type": "basketball", "pos": Vector3(2.1, 0.0, -3.8)},
 			{"type": "toy_truck", "pos": Vector3(2.2, 0.0, -1.7)},
 			{"type": "toy_robot", "pos": Vector3(7.2, 0.0, -1.6)},
 			{"type": "hamster_ball", "pos": Vector3(4.6, 0.0, -4.5)},
 			{"type": "soccer_ball", "pos": Vector3(7.0, 0.0, -3.0)},
+			{"type": "vase", "pos": Vector3(1.55, 0.0, -5.12), "on_stand": true},
 			# SW Playroom
 			{"type": "coffee_table", "pos": Vector3(-4.5, 0.0, 3.0)},
 			{"type": "teddy_bear", "pos": Vector3(-7.2, 0.0, 1.7)},
-			{"type": "toy_robot", "pos": Vector3(-1.8, 0.0, 1.7)},
+			{"type": "toy_robot", "pos": Vector3(-1.9, 0.0, 2.2)},
 			{"type": "toy_truck", "pos": Vector3(-7.0, 0.0, 4.4)},
 			{"type": "basketball", "pos": Vector3(-1.9, 0.0, 4.4)},
 			{"type": "skateboard", "pos": Vector3(-4.5, 0.0, 1.4)},
 			{"type": "beach_ball", "pos": Vector3(-4.5, 0.0, 4.6)},
 			{"type": "corgi", "pos": Vector3(-6.8, 0.0, 3.0)},
+			{"type": "vase", "pos": Vector3(-0.85, 0.0, 0.90), "on_stand": true},
 			# SE Living Room
 			{"type": "coffee_table", "pos": Vector3(4.5, 0.0, 3.0)},
 			{"type": "tv_crt", "pos": Vector3(7.3, 0.0, 1.8)},
@@ -501,5 +545,6 @@ static func _build_stage_3() -> Dictionary:
 			{"type": "toy_robot", "pos": Vector3(2.6, 0.0, 3.1)},
 			{"type": "teddy_bear", "pos": Vector3(6.4, 0.0, 3.0)},
 			{"type": "cat", "pos": Vector3(4.5, 0.0, 4.5)},
+			{"type": "vase", "pos": Vector3(0.85, 0.0, 0.90), "on_stand": true},
 		],
 	}
