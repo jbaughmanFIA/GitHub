@@ -171,14 +171,16 @@ func _run_all_tests() -> void:
 	north_win = _find_win_by_side(level, "north")
 	var initial_total: int = int(gs.get("objects_total"))
 	_assert_true(cat != null and cat.is_pet, "Stage 1 contains 3D pet cat")
-	cat.position = Vector3(0.0, 0.0, 0.5)
+	cat.position = Vector3(0.0, 0.0, 1.6)
+	cat.reset_physics_interpolation()
 	cat.was_kicked_timer = 0.0
 	cat.vel_xz = Vector3.ZERO
 	level.player.position = cat.position + Vector3(0, 0, 1.0)
-	await _wait_frames(2)
+	await physics_frame
+	await physics_frame
 	var kick_dir := Vector3(0, 0, -1)
 	level.player.perform_kick(0.75, kick_dir)
-	await _wait_frames(2)
+	await physics_frame
 	var kitten: KickableObject3D = _find_obj_by_type(level, "kitten")
 	_assert_true(kitten != null, "Kicking cat spawns a secret kitten!")
 	if kitten != null:
@@ -281,17 +283,19 @@ func _run_all_tests() -> void:
 			dash_has_mouse = true
 	_assert_true(not kick_has_mouse and not dash_has_mouse, "No mouse buttons bound in kick/dash InputMap (zero GUI click leakage)")
 
-	# 10a. Mouse click-to-move waypoint smoothly walks Crazy Leg and stops on arrival
+	# 10a. Mouse Left-Click run waypoint smoothly walks Crazy Leg toward waypoint
 	level.load_stage(0)
 	await _wait_frames(3)
 	gs.call("set_mouse_move_mode", "click")
 	gs.call("set_active_input_device", "mouse")
 	var start_x: float = level.player.global_position.x
 	var wp := Vector3(start_x + 2.6, 0.0, level.player.global_position.z)
-	level.player.set_mouse_move_target(wp, false)
+	var move_res: String = level.player.handle_world_left_click(wp)
+	_assert_true(move_res == "move", "Mouse left-click on floor starts run ('move')")
+	level.player.release_world_left_click()
 	for _i in range(60):
 		await physics_frame
-	_assert_true(level.player.global_position.x > start_x + 1.8, "Mouse click-to-move advances Crazy Leg toward waypoint (dx=%.2fm)" % (level.player.global_position.x - start_x))
+	_assert_true(level.player.global_position.x > start_x + 1.8, "Mouse left-click run advances Crazy Leg toward waypoint (dx=%.2fm)" % (level.player.global_position.x - start_x))
 
 	# 10b. Mouse follow-cursor mode steers Crazy Leg smoothly toward cursor
 	level.load_stage(0)
@@ -320,19 +324,19 @@ func _run_all_tests() -> void:
 			break
 	_assert_true(bool(gs.get("phone_used")), "Crazy Leg walks to clicked phone and calls Mom automatically")
 
-	# 10d. Mouse Left-Click charge & release kicks soccer_ball cleanly
+	# 10d. Mouse Right-Click charge & release kicks soccer_ball cleanly
 	level.load_stage(0)
 	await _wait_frames(3)
 	var m_soccer: KickableObject3D = _find_obj_by_type(level, "soccer_ball")
 	level.player.position = m_soccer.global_position - Vector3(1.0, 0.0, 0.0)
 	level.player.reset_motion()
 	await _wait_frames(2)
-	var kick_start_res: String = level.player.handle_world_left_click(m_soccer.global_position)
-	_assert_true(kick_start_res == "kick_charge", "Mouse left-click on floor starts kick charge")
+	var kick_start_res: String = level.player.handle_world_right_click(m_soccer.global_position)
+	_assert_true(kick_start_res == "kick_charge", "Mouse right-click on floor starts kick charge")
 	for _i in range(25):
 		await physics_frame
-	var m_hits: int = level.player.release_world_left_click()
-	_assert_true(m_hits >= 1 and m_soccer.vel_xz.length() > 8.0, "Mouse left-click release launches soccer_ball (hits=%d, spd=%.2f)" % [m_hits, m_soccer.vel_xz.length()])
+	var m_hits: int = level.player.release_world_right_click()
+	_assert_true(m_hits >= 1 and m_soccer.vel_xz.length() > 8.0, "Mouse right-click release launches soccer_ball (hits=%d, spd=%.2f)" % [m_hits, m_soccer.vel_xz.length()])
 
 	# 10e. HUD Mouse Mode toggle button switches between click and follow modes
 	var prev_mode: String = str(gs.get("mouse_move_mode"))

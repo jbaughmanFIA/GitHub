@@ -32,13 +32,13 @@ Mom called from Grandma's house and told you to clean the house before she gets 
 ### Mouse-Only (Zero Keyboard Required)
 Toggle movement style anytime via **Mouse Mode** on the Title Screen or the top-right HUD button:
 
-| Action | Right-Click Move (Default) | Follow Cursor Mode |
+| Action | Left-Click Run (Default) | Follow Cursor Mode |
 | :--- | :--- | :--- |
-| Move | **Right-Click** (waypoint) or **Hold Right-Click** | Move cursor (`> 0.95m` away) |
+| Move | **Left-Click** (waypoint) or **Hold Left-Click** | Move cursor (`> 0.95m` away) |
 | Aim | Mouse cursor | Mouse cursor |
-| Quick Punt | **Left-Click** | **Left-Click** |
-| Charged Spring Mega-Kick | **Hold & Release Left-Click** | **Hold & Release Left-Click** |
-| Hop-Dash | **Double Right-Click** or **Middle-Click** | **Right-Click** or **Middle-Click** |
+| Quick Punt | **Right-Click** | **Right-Click** |
+| Charged Spring Mega-Kick | **Hold & Release Right-Click** | **Hold & Release Right-Click** |
+| Hop-Dash | **Double Left-Click** or **Middle-Click** | **Left-Click** or **Middle-Click** |
 | Call Mom (Portable Phone) | **Left-Click the phone** or HUD **`CALL MOM!`** button | **Left-Click the phone** or HUD **`CALL MOM!`** button |
 | Pause / Retry | HUD **`Pause`** / **`Retry`** buttons | HUD **`Pause`** / **`Retry`** buttons |
 

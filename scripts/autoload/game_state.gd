@@ -33,7 +33,7 @@ var easter_eggs_found: Array[String] = []
 var stage_active: bool = false
 var paused: bool = false
 
-var mouse_move_mode: String = "click"  # "click" (R-Click/Hold Move) or "follow" (Cursor-Follow)
+var mouse_move_mode: String = "click"  # "click" (L-Click/Hold Run) or "follow" (Cursor-Follow)
 var active_input_device: String = "mouse"  # "mouse", "gamepad", or "keyboard"
 
 var best_scores: Dictionary = {}

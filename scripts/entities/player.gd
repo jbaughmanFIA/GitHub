@@ -12,7 +12,7 @@ const KICK_REACH: float = 1.95
 const DASH_IMPULSE: float = 14.5
 const DASH_DURATION: float = 0.16
 const DASH_COOLDOWN: float = 1.0
-const DOUBLE_RMB_WINDOW: float = 0.28
+const DOUBLE_LMB_WINDOW: float = 0.28
 
 var accel := AccelerationEngine.new()
 var aim_dir: Vector3 = Vector3(1, 0, 0)
@@ -32,7 +32,7 @@ var _mouse_move_target: Vector3 = Vector3.ZERO
 var _mouse_cursor_world: Vector3 = Vector3.ZERO
 var _has_mouse_cursor: bool = false
 var _pending_phone_call: bool = false
-var _last_rmb_time_sec: float = -10.0
+var _last_lmb_time_sec: float = -10.0
 var _waypoint_pulse: float = 0.0
 
 var _rig: Dictionary = {}
@@ -194,6 +194,26 @@ func handle_world_left_click(world_pos: Vector3) -> String:
 					set_mouse_move_target(ppos, true)
 					return "phone_walking"
 
+	if GameState.mouse_move_mode == "follow":
+		set_mouse_cursor_world(click_xz)
+		trigger_dash(click_xz - global_position)
+		return "dash"
+
+	var now_sec: float = float(Time.get_ticks_msec()) * 0.001
+	if (now_sec - _last_lmb_time_sec) <= DOUBLE_LMB_WINDOW:
+		trigger_dash(click_xz - global_position)
+	_last_lmb_time_sec = now_sec
+	_mouse_move_held = true
+	set_mouse_move_target(click_xz, false)
+	return "move"
+
+
+func release_world_left_click() -> void:
+	_mouse_move_held = false
+
+
+func handle_world_right_click(world_pos: Vector3) -> String:
+	var click_xz := Vector3(world_pos.x, 0.0, world_pos.z)
 	set_mouse_cursor_world(click_xz)
 	_mouse_kick_held = true
 	is_charging = true
@@ -202,7 +222,7 @@ func handle_world_left_click(world_pos: Vector3) -> String:
 	return "kick_charge"
 
 
-func release_world_left_click() -> int:
+func release_world_right_click() -> int:
 	if _mouse_kick_held:
 		_mouse_kick_held = false
 		if is_charging:
@@ -270,7 +290,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			if mb.button_index == MOUSE_BUTTON_LEFT:
 				release_world_left_click()
 			elif mb.button_index == MOUSE_BUTTON_RIGHT:
-				_mouse_move_held = false
+				release_world_right_click()
 			return
 
 		# Ignore presses hovering over clickable UI buttons
@@ -285,16 +305,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		if mb.button_index == MOUSE_BUTTON_LEFT:
 			handle_world_left_click(hit_pos)
 		elif mb.button_index == MOUSE_BUTTON_RIGHT:
-			if GameState.mouse_move_mode == "follow":
-				set_mouse_cursor_world(hit_pos)
-				trigger_dash(hit_pos - global_position)
-			else:
-				var now_sec: float = float(Time.get_ticks_msec()) * 0.001
-				if (now_sec - _last_rmb_time_sec) <= DOUBLE_RMB_WINDOW:
-					trigger_dash(hit_pos - global_position)
-				_last_rmb_time_sec = now_sec
-				_mouse_move_held = true
-				set_mouse_move_target(hit_pos, false)
+			handle_world_right_click(hit_pos)
 		elif mb.button_index == MOUSE_BUTTON_MIDDLE:
 			set_mouse_cursor_world(hit_pos)
 			trigger_dash(hit_pos - global_position)
@@ -318,7 +329,7 @@ func _physics_process(delta: float) -> void:
 		if GameState.active_input_device != "mouse":
 			aim_dir = move_xz.normalized()
 	else:
-		# Live cursor refresh while holding RMB or in Follow Cursor mode
+		# Live cursor refresh while holding LMB or in Follow Cursor mode
 		if DisplayServer.get_name() != "headless" and (_mouse_move_held or (GameState.mouse_move_mode == "follow" and GameState.active_input_device == "mouse")):
 			var vp: Viewport = get_viewport()
 			if vp != null:
@@ -379,7 +390,7 @@ func _physics_process(delta: float) -> void:
 	if Input.is_action_just_pressed("dash"):
 		trigger_dash(move_xz if move_xz.length() > 0.1 else aim_dir)
 
-	# Charge / Release Spring Mega-Kick (Mouse LMB OR Keyboard/Controller kick action)
+	# Charge / Release Spring Mega-Kick (Mouse RMB OR Keyboard/Controller kick action)
 	if Input.is_action_just_pressed("kick") and not _mouse_kick_held:
 		is_charging = true
 		charge_time = 0.0

@@ -47,7 +47,7 @@ func _refresh_mouse_mode_btn() -> void:
 	if GameState.mouse_move_mode == "follow":
 		mouse_mode_btn.text = "Mouse Mode: Follow Cursor"
 	else:
-		mouse_mode_btn.text = "Mouse Mode: Right-Click Move"
+		mouse_mode_btn.text = "Mouse Mode: Left-Click Run"
 
 
 func refresh_stage_labels() -> void:

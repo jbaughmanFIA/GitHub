@@ -259,7 +259,7 @@ func receive_kick(dir_xz: Vector3, power: float, is_charged: bool) -> void:
 	# EASTER EGG: Kick the cat -> kitten shoots out of its behind!
 	if type_id == "cat" and kittens_spawned < 3:
 		kittens_spawned += 1
-		var back_origin: Vector3 = global_position - norm_dir * 0.52
+		var back_origin: Vector3 = global_position - norm_dir * 0.78
 		back_origin.y = 0.0
 		kitten_launched.emit(back_origin, -norm_dir)
 
@@ -451,6 +451,8 @@ func _shatter_vase_on_wall(wall_normal: Vector3) -> void:
 
 func _handle_object_collision(other: KickableObject3D, normal: Vector3) -> void:
 	if other.state != State.INSIDE:
+		return
+	if vel_xz.dot(normal) >= 0.0:
 		return
 	var oid: int = other.get_instance_id()
 	if _last_hit_cd > 0.0 and _last_hit_id == oid:

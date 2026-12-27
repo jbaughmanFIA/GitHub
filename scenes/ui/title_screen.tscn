@@ -103,7 +103,7 @@ text = "PLAY 64!"
 layout_mode = 2
 size_flags_horizontal = 4
 theme_override_font_sizes/font_size = 16
-text = "Mouse Mode: Right-Click Move"
+text = "Mouse Mode: Left-Click Run"
 
 [node name="StagesRow" type="HBoxContainer" parent="CenterVBox"]
 layout_mode = 2
@@ -151,7 +151,7 @@ theme_override_colors/font_color = Color(0.99, 0.96, 0.88, 1)
 theme_override_colors/font_outline_color = Color(0.11, 0.08, 0.19, 1)
 theme_override_constants/outline_size = 6
 theme_override_font_sizes/font_size = 16
-text = "MOUSE-ONLY: R-Click / Hold (or Follow mode) Move  •  L-Click / Hold Kick & Charge  •  Double R-Click / Mid-Click Dash  •  Click Phone Call Mom!
+text = "MOUSE-ONLY: L-Click / Hold (or Follow mode) Run  •  R-Click / Hold Kick & Charge  •  Double L-Click / Mid-Click Dash  •  L-Click Phone Call Mom!
 CONTROLLER (Optional): Left Stick Move  •  Right Stick Aim  •  A / RT / RB Kick  •  B / LT / LB Dash  •  X / Y Call Mom  •  Start Pause
-EASTER EGGS: Ask Mom for McDonald's (+1:00 / -0:30), kick the cat, charge the CRT TV, or sink a long basketball shot!"
+EASTER EGGS: Ask Mom for McDonald's (+1:00 / -0:30), kick the cat, charge the CRT TV, sink a long basketball shot, or smash the vase on the sofa stand!"
 horizontal_alignment = 1

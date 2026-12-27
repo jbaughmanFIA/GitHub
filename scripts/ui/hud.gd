@@ -57,19 +57,19 @@ func _on_input_mode_changed(_device: String, _mouse_mode: String) -> void:
 
 func _refresh_control_labels() -> void:
 	if mouse_mode_btn != null:
-		mouse_mode_btn.text = "Mouse: R-Click" if GameState.mouse_move_mode == "click" else "Mouse: Follow"
+		mouse_mode_btn.text = "Mouse: L-Click" if GameState.mouse_move_mode == "click" else "Mouse: Follow"
 	if controls_hint == null:
 		return
 	match GameState.active_input_device:
 		"gamepad":
 			controls_hint.text = "L-Stick: Move  |  R-Stick: Aim  |  A / RT / RB: Kick & Charge  |  B / LT / LB: Dash  |  X / Y: Call Mom  |  Start: Pause"
 		"keyboard":
-			controls_hint.text = "WASD: Move  |  Hold Space / L-Click: Kick & Charge  |  Shift: Dash  |  E: Call Mom  |  P: Pause  |  R: Retry"
+			controls_hint.text = "WASD: Move  |  Hold Space / R-Click: Kick & Charge  |  Shift: Dash  |  E: Call Mom  |  P: Pause  |  R: Retry"
 		_:
 			if GameState.mouse_move_mode == "follow":
-				controls_hint.text = "Move Mouse: Follow  |  L-Click / Hold: Kick & Charge  |  R-Click / Mid-Click: Dash  |  Click Phone: Call Mom!  (Controller Ready)"
+				controls_hint.text = "Move Mouse: Follow  |  R-Click / Hold: Kick & Charge  |  L-Click / Mid-Click: Dash  |  L-Click Phone: Call Mom!  (Controller Ready)"
 			else:
-				controls_hint.text = "R-Click / Hold: Move  |  L-Click / Hold: Kick & Charge  |  Double R-Click / Mid-Click: Dash  |  Click Phone: Call Mom!  (Controller Ready)"
+				controls_hint.text = "L-Click / Hold: Run  |  R-Click / Hold: Kick & Charge  |  Double L-Click / Mid-Click: Dash  |  L-Click Phone: Call Mom!  (Controller Ready)"
 
 
 func set_stage_title(idx: int, title: String) -> void:

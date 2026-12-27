@@ -462,6 +462,7 @@ func _on_kitten_launched(origin_pos: Vector3, launch_dir: Vector3) -> void:
 	kitten.position = origin_pos
 	entities_layer.add_child(kitten)
 	kitten.setup("kitten", true)  # Bonus only — does NOT block stage clear!
+	kitten.reset_physics_interpolation()
 	_connect_object_signals(kitten)
 
 	var flat_dir: Vector3 = Vector3(launch_dir.x, 0.0, launch_dir.z).normalized()

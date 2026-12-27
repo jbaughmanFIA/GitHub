@@ -214,7 +214,7 @@ theme_override_colors/font_color = Color(0.98, 0.96, 0.88, 0.96)
 theme_override_colors/font_outline_color = Color(0.11, 0.08, 0.19, 1)
 theme_override_constants/outline_size = 5
 theme_override_font_sizes/font_size = 18
-text = "STAGE 1: THE LIVING ROOM BLITZ  |  EGGS: 0/4"
+text = "STAGE 1: THE LIVING ROOM BLITZ  |  EGGS: 0/5"
 
 [node name="ActionBar" type="HBoxContainer" parent="."]
 layout_mode = 1
@@ -241,7 +241,7 @@ text = "CALL MOM! (McD?)"
 layout_mode = 2
 focus_mode = 0
 theme_override_font_sizes/font_size = 14
-text = "Mouse: R-Click"
+text = "Mouse: L-Click"
 
 [node name="RetryBtn" type="Button" parent="ActionBar"]
 layout_mode = 2
@@ -290,5 +290,5 @@ theme_override_colors/font_color = Color(0.98, 0.96, 0.88, 0.96)
 theme_override_colors/font_outline_color = Color(0.11, 0.08, 0.19, 1)
 theme_override_constants/outline_size = 5
 theme_override_font_sizes/font_size = 15
-text = "R-Click / Hold: Move  |  L-Click / Hold: Kick & Charge  |  Double R-Click / Mid-Click: Dash  |  Click Phone: Call Mom!  (Controller Ready)"
+text = "L-Click / Hold: Run  |  R-Click / Hold: Kick & Charge  |  Double L-Click / Mid-Click: Dash  |  L-Click Phone: Call Mom!  (Controller Ready)"
 horizontal_alignment = 1
