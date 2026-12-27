@@ -63,47 +63,57 @@ func _build_3d_diorama() -> void:
 	var sky := Sky.new()
 	var sky_mat := ProceduralSkyMaterial.new()
 	sky_mat.sky_top_color = Color(0.24, 0.56, 0.94)
-	sky_mat.sky_horizon_color = Color(0.68, 0.86, 0.98)
+	sky_mat.sky_horizon_color = Color(0.72, 0.88, 0.99)
 	sky_mat.ground_bottom_color = Color(0.28, 0.56, 0.24)
-	sky_mat.ground_horizon_color = Color(0.56, 0.82, 0.48)
+	sky_mat.ground_horizon_color = Color(0.58, 0.84, 0.50)
 	sky.sky_material = sky_mat
 	env.background_mode = Environment.BG_SKY
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_color = Color(0.88, 0.90, 0.96)
-	env.ambient_light_energy = 0.65
+	env.ambient_light_color = Color(0.88, 0.91, 0.97)
+	env.ambient_light_energy = 0.62
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	var we := WorldEnvironment.new()
 	we.environment = env
 	stage.add_child(we)
 
 	var sun := DirectionalLight3D.new()
 	sun.rotation = Vector3(-0.78, 0.55, 0.0)
-	sun.light_energy = 1.2
+	sun.light_color = Color(1.0, 0.96, 0.88)
+	sun.light_energy = 1.18
 	stage.add_child(sun)
 
+	var fill := DirectionalLight3D.new()
+	fill.rotation = Vector3(-0.55, -2.35, 0.0)
+	fill.light_color = Color(0.76, 0.88, 1.0)
+	fill.light_energy = 0.42
+	stage.add_child(fill)
+
 	var cam := Camera3D.new()
-	cam.position = Vector3(0.0, 3.2, 6.2)
-	cam.look_at(Vector3(0.0, 0.9, 0.0), Vector3.UP)
-	cam.fov = 40.0
+	cam.position = Vector3(0.0, 3.0, 6.2)
+	cam.look_at(Vector3(0.0, 0.92, 0.0), Vector3.UP)
+	cam.fov = 38.0
 	cam.current = true
 	stage.add_child(cam)
 
 	_demo_turntable = Node3D.new()
 	stage.add_child(_demo_turntable)
 
-	# Floating N64 hardwood island slice!
-	var slab := MeshInstance3D.new()
-	var box := BoxMesh.new()
-	box.size = Vector3(6.8, 0.4, 4.6)
-	slab.mesh = box
-	slab.material_override = N64MeshFactory.make_mat(Color.WHITE, "res://assets/textures/wood_planks.png", 0.85, 0.0, Color.BLACK, false, Vector3(3, 2, 1))
-	slab.position = Vector3(0, -0.2, 0)
-	_demo_turntable.add_child(slab)
+	# Smooth rounded floating SM64 hardwood island slice!
+	var slab := N64MeshFactory._add_rounded_slab(
+		_demo_turntable,
+		Vector3(6.8, 0.44, 4.6),
+		Vector3(0, -0.22, 0),
+		N64MeshFactory.make_mat(Color.WHITE, "res://assets/textures/wood_planks.png", 0.56, 0.0, Color.BLACK, false, Vector3(3, 2, 1)),
+		0.14,
+		false
+	)
+	slab.name = "IslandSlab"
 
-	# Crazy Leg hero rig posing & kicking a 3D soccer ball!
+	# Smooth rounded Crazy Leg hero rig posing & kicking a high-segment soccer ball!
 	var rig: Dictionary = N64MeshFactory.build_player_rig()
 	var hero: Node3D = rig["root"]
-	hero.position = Vector3(-1.3, 0, 0.3)
+	hero.position = Vector3(-1.25, 0, 0.3)
 	hero.rotation.y = PI * 0.48
 	_demo_turntable.add_child(hero)
 	_demo_spring = rig["spring_pivot"]
@@ -111,18 +121,18 @@ func _build_3d_diorama() -> void:
 
 	var ball_built: Dictionary = N64MeshFactory.build_object_mesh("soccer_ball")
 	_demo_ball = ball_built["root"]
-	_demo_ball.position = Vector3(0.1, 0, 0.3)
+	_demo_ball.position = Vector3(0.15, 0, 0.3)
 	_demo_turntable.add_child(_demo_ball)
 
 	var cat_built: Dictionary = N64MeshFactory.build_object_mesh("cat")
 	var cat_n: Node3D = cat_built["root"]
-	cat_n.position = Vector3(1.5, 0, -0.9)
+	cat_n.position = Vector3(1.55, 0, -0.85)
 	cat_n.rotation.y = -0.6
 	_demo_turntable.add_child(cat_n)
 
 	var tv_built: Dictionary = N64MeshFactory.build_object_mesh("tv_crt")
 	var tv_n: Node3D = tv_built["root"]
-	tv_n.position = Vector3(-1.8, 0, -1.2)
+	tv_n.position = Vector3(-1.85, 0, -1.2)
 	tv_n.rotation.y = 0.5
 	_demo_turntable.add_child(tv_n)
 
@@ -131,23 +141,23 @@ func _process(delta: float) -> void:
 	_t += delta
 	if _logo_base_y == 0.0:
 		_logo_base_y = logo.position.y
-	logo.position.y = _logo_base_y + sin(_t * 2.8) * 3.0
+	logo.position.y = _logo_base_y + sin(_t * 2.8) * 5.0
 
 	if _demo_turntable != null:
 		_demo_turntable.rotation.y = sin(_t * 0.45) * 0.38
 		var cycle: float = fmod(_t, 2.4)
 		if cycle < 0.7:
 			var r: float = cycle / 0.7
-			_demo_spring.rotation.x = 0.8 * r
-			_demo_coils.scale.y = maxf(0.45, 1.0 - 0.5 * r)
-			_demo_ball.position = Vector3(0.1, 0.0, 0.3)
+			_demo_spring.rotation.x = 0.85 * r
+			_demo_coils.scale.y = maxf(0.45, 1.0 - 0.52 * r)
+			_demo_ball.position = Vector3(0.15, 0.0, 0.3)
 		elif cycle < 1.1:
 			var k: float = (cycle - 0.7) / 0.4
-			_demo_spring.rotation.x = -1.2 * sin(k * PI)
+			_demo_spring.rotation.x = -1.25 * sin(k * PI)
 			_demo_coils.scale.y = 1.0 + 0.9 * sin(k * PI)
-			_demo_ball.position = Vector3(lerpf(0.1, 2.6, k), sin(k * PI) * 1.1, 0.3)
+			_demo_ball.position = Vector3(lerpf(0.15, 2.6, k), sin(k * PI) * 1.15, 0.3)
 			_demo_ball.rotation.z = -k * 9.0
 		else:
-			_demo_spring.rotation.x = 0.0
-			_demo_coils.scale.y = 1.0
-			_demo_ball.position = Vector3(lerpf(2.6, 0.1, minf(1.0, (cycle - 1.1) * 1.4)), 0.0, 0.3)
+			_demo_spring.rotation.x = AccelerationEngine.exp_damp(_demo_spring.rotation.x, 0.0, 10.0, delta)
+			_demo_coils.scale.y = AccelerationEngine.exp_damp(_demo_coils.scale.y, 1.0, 10.0, delta)
+			_demo_ball.position = Vector3(lerpf(2.6, 0.15, minf(1.0, (cycle - 1.1) * 1.4)), 0.0, 0.3)

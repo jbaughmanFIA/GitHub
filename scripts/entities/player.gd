@@ -3,17 +3,17 @@ extends CharacterBody3D
 
 signal kicked(is_charged: bool, power: float, hit_count: int, aim_dir: Vector3)
 
-const MOVE_SPEED: float = 6.4
-const CHARGE_MOVE_MULT: float = 0.66
 const MAX_CHARGE: float = 0.72
+const CHARGE_MOVE_MULT: float = 0.66
 const TAP_POWER: float = 11.4
 const CHARGE_POWER_MIN: float = 13.8
 const CHARGE_POWER_MAX: float = 23.0
 const KICK_REACH: float = 1.95
-const DASH_SPEED: float = 13.5
+const DASH_IMPULSE: float = 14.5
 const DASH_DURATION: float = 0.16
 const DASH_COOLDOWN: float = 1.0
 
+var accel := AccelerationEngine.new()
 var aim_dir: Vector3 = Vector3(1, 0, 0)
 var is_charging: bool = false
 var charge_time: float = 0.0
@@ -40,12 +40,20 @@ var _anim_time: float = 0.0
 var _using_mouse_aim: bool = false
 var _last_mouse_pos: Vector2 = Vector2(-9999, -9999)
 var _dust_timer: float = 0.0
+var _skid_dust_timer: float = 0.0
 var _squash: Vector3 = Vector3.ONE
 
 
 func _ready() -> void:
 	collision_layer = 8  # Layer 4: player
 	collision_mask = 1 | 2  # walls + window_blocker (never snags on clutter!)
+	accel.max_speed = 6.8
+	accel.sprint_bonus_mult = 1.24
+	accel.sprint_ramp_time = 0.85
+	accel.accel_rate = 22.0
+	accel.decel_rate = 26.0
+	accel.turn_traction = 14.5
+
 	_rig = N64MeshFactory.build_player_rig()
 	add_child(_rig["root"])
 	_body = _rig["body"]
@@ -60,17 +68,30 @@ func _ready() -> void:
 	add_to_group("player")
 
 
+func reset_motion() -> void:
+	accel.reset()
+	velocity = Vector3.ZERO
+	dash_timer = 0.0
+	dash_cooldown = 0.0
+	is_charging = false
+	charge_time = 0.0
+	kick_anim_timer = 0.0
+	_squash = Vector3.ONE
+	reset_physics_interpolation()
+
+
 func _build_ground_gizmos() -> void:
-	var dot_mat := N64MeshFactory.make_mat(Color(1.0, 0.96, 0.72), "", 0.4, 0.0, Color(0.95, 0.85, 0.35))
+	var dot_mat := N64MeshFactory.make_mat(Color(1.0, 0.96, 0.72), "", 0.35, 0.0, Color(0.95, 0.85, 0.35), false, Vector3.ONE, false)
 	for _i in range(4):
 		var mi := MeshInstance3D.new()
 		var sph := SphereMesh.new()
-		sph.radius = 0.09
-		sph.height = 0.12
-		sph.radial_segments = 6
-		sph.rings = 4
+		sph.radius = 0.095
+		sph.height = 0.13
+		sph.radial_segments = 14
+		sph.rings = 8
 		mi.mesh = sph
 		mi.material_override = dot_mat
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mi.position = Vector3(0, 0.06, 0)
 		add_child(mi)
 		_aim_dots.append(mi)
@@ -79,11 +100,12 @@ func _build_ground_gizmos() -> void:
 	var torus := TorusMesh.new()
 	torus.inner_radius = 0.56
 	torus.outer_radius = 0.74
-	torus.rings = 16
-	torus.ring_segments = 6
+	torus.rings = 28
+	torus.ring_segments = 12
 	_charge_ring.mesh = torus
-	_charge_mat = N64MeshFactory.make_mat(Color(1.0, 0.88, 0.22, 0.85), "", 0.2, 0.0, Color(1.0, 0.65, 0.12), true)
+	_charge_mat = N64MeshFactory.make_mat(Color(1.0, 0.88, 0.22, 0.85), "", 0.2, 0.0, Color(1.0, 0.65, 0.12), true, Vector3.ONE, false)
 	_charge_ring.material_override = _charge_mat
+	_charge_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_charge_ring.position = Vector3(0, 0.06, 0)
 	_charge_ring.visible = false
 	add_child(_charge_ring)
@@ -113,16 +135,19 @@ func _physics_process(delta: float) -> void:
 		dash_cooldown = maxf(0.0, dash_cooldown - delta)
 	if kick_anim_timer > 0.0:
 		kick_anim_timer = maxf(0.0, kick_anim_timer - delta)
+	if _skid_dust_timer > 0.0:
+		_skid_dust_timer = maxf(0.0, _skid_dust_timer - delta)
 
 	# Interact with nearby portable phone (E / F)!
 	if Input.is_action_just_pressed("interact"):
 		call_nearby_phone()
 
-	# Hop-Dash
+	# Hop-Dash impulse blended smoothly into AccelerationEngine!
 	if Input.is_action_just_pressed("dash") and dash_cooldown <= 0.0 and dash_timer <= 0.0:
 		dash_dir = move_xz.normalized() if move_xz.length() > 0.1 else aim_dir
 		dash_timer = DASH_DURATION
 		dash_cooldown = DASH_COOLDOWN
+		accel.apply_impulse(dash_dir * DASH_IMPULSE)
 		_squash = Vector3(1.22, 0.78, 1.22)
 		AudioManager.play_sfx("dash", randf_range(0.95, 1.15), -5.0)
 		_spawn_dust(global_position + Vector3(0, 0.15, 0))
@@ -141,14 +166,18 @@ func _physics_process(delta: float) -> void:
 
 	if dash_timer > 0.0:
 		dash_timer -= delta
-		velocity = dash_dir * DASH_SPEED
+		velocity = accel.step_xz(dash_dir, delta, 1.65)
 		_dust_timer -= delta
 		if _dust_timer <= 0.0:
 			_dust_timer = 0.045
 			_spawn_dust(global_position + Vector3(0, 0.14, 0))
 	else:
-		var spd: float = MOVE_SPEED * (CHARGE_MOVE_MULT if is_charging else 1.0)
-		velocity = move_xz * spd
+		var spd_mult: float = CHARGE_MOVE_MULT if is_charging else 1.0
+		velocity = accel.step_xz(move_xz, delta, spd_mult)
+
+	if accel.is_skidding and _skid_dust_timer <= 0.0:
+		_skid_dust_timer = 0.07
+		_spawn_dust(global_position + Vector3(0, 0.12, 0))
 
 	move_and_slide()
 	global_position.y = 0.0
@@ -203,7 +232,9 @@ func perform_kick(charge_ratio: float, forced_dir: Vector3 = Vector3.ZERO) -> in
 	var dir: Vector3 = flat.normalized() if flat.length() > 0.01 else aim_dir
 	aim_dir = dir
 	var is_charged: bool = ratio >= 0.25
-	var power: float = lerpf(CHARGE_POWER_MIN, CHARGE_POWER_MAX, ratio) if is_charged else TAP_POWER
+	var base_power: float = lerpf(CHARGE_POWER_MIN, CHARGE_POWER_MAX, ratio) if is_charged else TAP_POWER
+	# Running start momentum bonus from AccelerationEngine!
+	var power: float = base_power * accel.get_kick_momentum_mult()
 
 	kick_anim_timer = 0.26
 	_squash = Vector3(1.2, 0.84, 1.2) if is_charged else Vector3(1.1, 0.92, 1.1)
@@ -283,10 +314,13 @@ func _spawn_dust(pos: Vector3) -> void:
 	p.add_child(d)
 
 
-func _update_animation(delta: float, move_xz: Vector3) -> void:
-	_squash = _squash.lerp(Vector3.ONE, minf(1.0, delta * 14.0))
+func _update_animation(delta: float, _move_xz: Vector3) -> void:
+	_squash = AccelerationEngine.exp_damp_vec3(_squash, Vector3.ONE, 14.0, delta)
 	_body.scale = _squash
-	_body.rotation.y = lerp_angle(_body.rotation.y, atan2(aim_dir.x, aim_dir.z), minf(1.0, delta * 15.0))
+	_body.rotation.y = AccelerationEngine.exp_damp_angle(_body.rotation.y, atan2(aim_dir.x, aim_dir.z), 16.0, delta)
+	# Organic SM64 sprint lean forward & corner banking!
+	_body.rotation.x = accel.lean_forward
+	_body.rotation.z = accel.bank_roll
 
 	if kick_anim_timer > 0.0:
 		var prog: float = 1.0 - (kick_anim_timer / 0.26)
@@ -300,7 +334,7 @@ func _update_animation(delta: float, move_xz: Vector3) -> void:
 		_set_spring_glow(ext * 0.9, Color(1.0, 0.85, 0.2))
 	elif is_charging:
 		var r: float = charge_time / MAX_CHARGE
-		_spring_pivot.rotation.x = 0.95 * r  # Pull giant spring leg back!
+		_spring_pivot.rotation.x = 0.95 * r
 		_spring_coils.scale.y = maxf(0.42, 1.0 - 0.56 * r)
 		_giant_shoe.position.y = -0.34 + 0.16 * r
 		_giant_shoe.scale = Vector3.ONE * (1.0 + 0.18 * r)
@@ -311,33 +345,32 @@ func _update_animation(delta: float, move_xz: Vector3) -> void:
 		_charge_ring.scale = Vector3.ONE * (0.65 + r * 0.8)
 		_charge_mat.albedo_color = glow_col
 		_charge_mat.emission = glow_col
-	elif move_xz.length() > 0.1 or dash_timer > 0.0:
-		_anim_time += delta * 14.0
-		var swing: float = sin(_anim_time)
+	elif accel.speed > 0.28 or dash_timer > 0.0:
+		_anim_time += delta * (9.5 + accel.speed_ratio * 6.5)
+		var swing: float = sin(_anim_time) * minf(1.0, accel.speed_ratio + 0.2)
 		_body.position.y = absf(swing) * 0.14
 		_left_leg.rotation.x = swing * 0.65
 		_spring_pivot.rotation.x = -swing * 0.55
-		_spring_coils.scale.y = 1.0 + absf(swing) * 0.12
+		_spring_coils.scale.y = 1.0 + absf(swing) * 0.14
 		_giant_shoe.position.y = -0.34
 		_giant_shoe.scale = Vector3.ONE
 		_left_arm.rotation.x = -swing * 0.6
 		_right_arm.rotation.x = swing * 0.6
-		_set_spring_glow(0.0, Color.BLACK)
+		_set_spring_glow(accel.sprint_ratio * 0.35, Color(1.0, 0.86, 0.25))
 		_charge_ring.visible = false
 	else:
 		_anim_time += delta * 4.5
-		_body.position.y = sin(_anim_time) * 0.05
-		_left_leg.rotation.x = 0.0
-		_spring_pivot.rotation.x = 0.0
+		_body.position.y = sin(_anim_time) * 0.045
+		_left_leg.rotation.x = AccelerationEngine.exp_damp(_left_leg.rotation.x, 0.0, 12.0, delta)
+		_spring_pivot.rotation.x = AccelerationEngine.exp_damp(_spring_pivot.rotation.x, 0.0, 12.0, delta)
 		_spring_coils.scale.y = 1.0 + sin(_anim_time) * 0.06
 		_giant_shoe.position.y = -0.34
 		_giant_shoe.scale = Vector3.ONE
-		_left_arm.rotation.x = 0.0
-		_right_arm.rotation.x = 0.0
+		_left_arm.rotation.x = AccelerationEngine.exp_damp(_left_arm.rotation.x, 0.0, 12.0, delta)
+		_right_arm.rotation.x = AccelerationEngine.exp_damp(_right_arm.rotation.x, 0.0, 12.0, delta)
 		_set_spring_glow(0.0, Color.BLACK)
 		_charge_ring.visible = false
 
-	# Position dotted 3D floor aim line
 	for i in range(_aim_dots.size()):
 		var dist: float = 0.82 + float(i) * 0.42
 		_aim_dots[i].position = aim_dir * dist + Vector3(0, 0.06, 0)
@@ -352,8 +385,8 @@ func _set_spring_glow(strength: float, col: Color) -> void:
 		if strength > 0.05:
 			m.emission_enabled = true
 			m.emission = col
-			m.emission_energy_multiplier = strength * 1.8
+			m.emission_energy_multiplier = strength * 1.65
 			m.albedo_color = col.lerp(Color.WHITE, 0.35)
 		else:
 			m.emission_enabled = false
-			m.albedo_color = Color(0.84, 0.88, 0.94)
+			m.albedo_color = Color(0.86, 0.90, 0.96)

@@ -1,11 +1,16 @@
 # Crazy Leg 64
 
-A **64-bit N64-style low-poly 3D** action-arcade game built with **Godot 4**.
+A **high-res, rounded Super Mario 64–style 3D** action-arcade game built with **Godot 4**, featuring a custom **`AccelerationEngine`**, 3D physics interpolation, 4× MSAA, doubled timers, and secret Easter eggs.
 
-Mom called from Grandma's house and told you to clean the house before she gets home! Play as **Crazy Leg** — a wacky kid with one oversized coiled spring-loaded leg — in crisp 3/4 overhead low-poly 3D (`640×360` viewport upscaled cleanly), and kick **every table, CRT TV, bouncy ball, toy, and wandering pet** straight out through the house's windows before Mom's minivan pulls into the driveway.
+Mom called from Grandma's house and told you to clean the house before she gets home! Play as **Crazy Leg** — a plump, goofy kid with a domed backwards red cap, oversized rounded white gloves, and one glowing spring-loaded giant sneaker — and kick **every table, CRT TV, bouncy ball, toy, and wandering pet** straight out through the house's windows before Mom's minivan pulls into the driveway.
 
-## What's New in Crazy Leg 64
-- **True N64-Style Low-Poly 3D**: Procedural chunky 3D rigs and props (`N64MeshFactory`), bilinear-filtered 64-bit textures, sunny sky + directional shadows, architectural cutaway south walls, 3D shattered glass prisms, and a live rotating **3D Title Diorama**.
+## Visual & Smoothness Upgrades
+- **Rounded Super Mario 64 3D Style**: Rendered at native **`1280×720`** (`canvas_items`, **4× MSAA** + FXAA), smooth `256×256` painted textures (`512×384` rug), high-segment curved primitives (`24×14` spheres, capsules, beveled rounded slabs), cached materials, ACES tonemapping, and dual warm-sun + cool-sky-fill lighting with fast single-pass orthogonal shadows.
+- **Custom `AccelerationEngine` & Silky Motion**:
+  - Smooth ramp-up acceleration & deceleration (zero binary snaps)
+  - Sprint momentum build-up feeding directly into **kick power** (`get_kick_momentum_mult()`)
+  - Curved turning traction, sharp 180° **Mario 64 skid reversals** with dust puffs, and dynamic forward lean + corner banking
+  - Godot 4.4 **3D physics interpolation**, frame-rate-independent exponential camera smoothing (`exp_damp_vec3`), and VSync enabled
 - **Doubled Stage Timers**:
   1. **The Living Room Blitz** — 1 room, 4 windows (wide bay window), 12 objects, **`2:10` (`130s`)**
   2. **Playroom & Kitchen Chaos** — 2 rooms, 6 windows, 20 objects, **`2:50` (`170s`)**

@@ -50,8 +50,8 @@ func update_timer(time_left: float, time_limit: float, at_grandmas: bool = false
 
 	var progress: float = 1.0 - (clamped / maxf(1.0, time_limit))
 	progress = clampf(progress, 0.0, 1.0)
-	var min_x: float = 16.0
-	var max_x: float = maxf(min_x, road_track.size.x - 48.0)
+	var min_x: float = 34.0
+	var max_x: float = maxf(min_x, road_track.size.x - 98.0)
 	if at_grandmas:
 		# Minivan stays parked right outside Grandma's House until she leaves!
 		mom_car.position.x = min_x

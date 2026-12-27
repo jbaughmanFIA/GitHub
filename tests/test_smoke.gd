@@ -236,6 +236,27 @@ func _run_all_tests() -> void:
 	_assert_true(failed_flag[0], "Timer expiration emits GameState.stage_failed")
 	_assert_true(level.overlay.visible and level.overlay.title_label.text.contains("MOM"), "Mom Caught You overlay shown on timeout")
 
+	# 9. AccelerationEngine kinematics & frame-rate independence
+	var ae := AccelerationEngine.new()
+	ae.step_xz(Vector3.RIGHT, 0.016)
+	var frame1_spd: float = ae.speed
+	_assert_true(frame1_spd > 0.0 and frame1_spd < ae.max_speed, "AccelerationEngine ramps smoothly on frame 1 (got %.2f < %.2f)" % [frame1_spd, ae.max_speed])
+	for _k in range(28):
+		ae.step_xz(Vector3.RIGHT, 0.016)
+	_assert_true(ae.speed > ae.max_speed * 0.9, "AccelerationEngine reaches near max_speed smoothly over ~0.45s (got %.2f)" % ae.speed)
+	for _k in range(40):
+		ae.step_xz(Vector3.RIGHT, 0.016)
+	_assert_true(ae.sprint_ratio > 0.5, "Continuous run builds sprint_ratio > 0.5 (got %.2f)" % ae.sprint_ratio)
+	_assert_true(ae.get_kick_momentum_mult() > 1.1, "Sprint boosts kick momentum multiplier > 1.1 (got %.2f)" % ae.get_kick_momentum_mult())
+	ae.step_xz(Vector3.LEFT, 0.016)
+	_assert_true(ae.is_skidding, "180-degree reversal at sprint triggers is_skidding")
+	for _k in range(60):
+		ae.step_xz(Vector3.ZERO, 0.016)
+	_assert_true(ae.speed < 0.05, "Releasing input decelerates smoothly back near zero (got %.3f)" % ae.speed)
+	var d_two: float = AccelerationEngine.exp_damp(AccelerationEngine.exp_damp(0.0, 10.0, 8.0, 0.016), 10.0, 8.0, 0.016)
+	var d_one: float = AccelerationEngine.exp_damp(0.0, 10.0, 8.0, 0.032)
+	_assert_true(absf(d_two - d_one) < 0.001, "exp_damp is frame-rate independent (diff=%.6f)" % absf(d_two - d_one))
+
 	print("=== Crazy Leg 64 tests finished with %d failure(s) ===" % _failures)
 	quit(0 if _failures == 0 else 1)
 

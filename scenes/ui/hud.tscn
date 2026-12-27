@@ -8,28 +8,28 @@
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_bar"]
 bg_color = Color(0.11, 0.08, 0.19, 0.92)
-border_width_bottom = 2
+border_width_bottom = 3
 border_color = Color(0.97, 0.78, 0.19, 1)
-content_margin_left = 10.0
-content_margin_top = 4.0
-content_margin_right = 10.0
-content_margin_bottom = 4.0
+content_margin_left = 20.0
+content_margin_top = 8.0
+content_margin_right = 20.0
+content_margin_bottom = 8.0
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_banner"]
 bg_color = Color(0.98, 0.95, 0.86, 0.97)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
 border_color = Color(0.89, 0.22, 0.24, 1)
-corner_radius_top_left = 5
-corner_radius_top_right = 5
-corner_radius_bottom_right = 5
-corner_radius_bottom_left = 5
-content_margin_left = 10.0
-content_margin_top = 4.0
-content_margin_right = 10.0
-content_margin_bottom = 4.0
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_right = 10
+corner_radius_bottom_left = 10
+content_margin_left = 18.0
+content_margin_top = 8.0
+content_margin_right = 18.0
+content_margin_bottom = 8.0
 
 [node name="HUD" type="Control"]
 layout_mode = 3
@@ -45,27 +45,28 @@ script = ExtResource("1_hud")
 layout_mode = 1
 anchors_preset = 10
 anchor_right = 1.0
-offset_bottom = 44.0
+offset_bottom = 78.0
 grow_horizontal = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_bar")
 
 [node name="HBox" type="HBoxContainer" parent="TopBar"]
 layout_mode = 2
-theme_override_constants/separation = 10
+theme_override_constants/separation = 20
 
 [node name="LeftBox" type="VBoxContainer" parent="TopBar/HBox"]
-custom_minimum_size = Vector2(142, 0)
+custom_minimum_size = Vector2(260, 0)
 layout_mode = 2
-theme_override_constants/separation = 3
+alignment = 1
+theme_override_constants/separation = 6
 
 [node name="CleanedLabel" type="Label" parent="TopBar/HBox/LeftBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.98, 0.96, 0.88, 1)
-theme_override_font_sizes/font_size = 12
+theme_override_font_sizes/font_size = 20
 text = "CLEANED 0/12"
 
 [node name="CleanedBar" type="ProgressBar" parent="TopBar/HBox/LeftBox"]
-custom_minimum_size = Vector2(0, 9)
+custom_minimum_size = Vector2(0, 14)
 layout_mode = 2
 max_value = 12.0
 show_percentage = false
@@ -74,88 +75,88 @@ show_percentage = false
 layout_mode = 2
 size_flags_horizontal = 3
 alignment = 1
-theme_override_constants/separation = 8
+theme_override_constants/separation = 16
 
 [node name="RoadTrack" type="Control" parent="TopBar/HBox/CenterBox"]
-custom_minimum_size = Vector2(216, 32)
+custom_minimum_size = Vector2(396, 56)
 layout_mode = 2
 
 [node name="RoadLine" type="ColorRect" parent="TopBar/HBox/CenterBox/RoadTrack"]
 layout_mode = 0
-offset_left = 18.0
-offset_top = 17.0
-offset_right = 198.0
-offset_bottom = 23.0
+offset_left = 34.0
+offset_top = 31.0
+offset_right = 362.0
+offset_bottom = 42.0
 color = Color(0.28, 0.31, 0.39, 1)
 
 [node name="DashLine" type="ColorRect" parent="TopBar/HBox/CenterBox/RoadTrack"]
 layout_mode = 0
-offset_left = 22.0
-offset_top = 19.0
-offset_right = 194.0
-offset_bottom = 21.0
+offset_left = 42.0
+offset_top = 35.0
+offset_right = 354.0
+offset_bottom = 38.0
 color = Color(0.98, 0.82, 0.25, 0.85)
 
 [node name="GrandmaIcon" type="TextureRect" parent="TopBar/HBox/CenterBox/RoadTrack"]
 layout_mode = 0
 offset_left = 0.0
-offset_top = 7.0
-offset_right = 20.0
-offset_bottom = 27.0
+offset_top = 12.0
+offset_right = 40.0
+offset_bottom = 52.0
 texture = ExtResource("2_grandma")
-stretch_mode = 2
+stretch_mode = 5
 
 [node name="McDIcon" type="TextureRect" parent="TopBar/HBox/CenterBox/RoadTrack"]
 layout_mode = 0
-offset_left = 72.0
-offset_top = 0.0
-offset_right = 88.0
-offset_bottom = 16.0
+offset_left = 136.0
+offset_top = 2.0
+offset_right = 168.0
+offset_bottom = 34.0
 texture = ExtResource("3_mcd")
-stretch_mode = 2
+stretch_mode = 5
 
 [node name="HouseIcon" type="TextureRect" parent="TopBar/HBox/CenterBox/RoadTrack"]
 layout_mode = 0
-offset_left = 196.0
-offset_top = 7.0
-offset_right = 216.0
-offset_bottom = 27.0
+offset_left = 356.0
+offset_top = 12.0
+offset_right = 396.0
+offset_bottom = 52.0
 texture = ExtResource("4_house")
-stretch_mode = 2
+stretch_mode = 5
 
 [node name="MomCar" type="TextureRect" parent="TopBar/HBox/CenterBox/RoadTrack"]
 layout_mode = 0
-offset_left = 16.0
-offset_top = 7.0
-offset_right = 48.0
-offset_bottom = 25.0
+offset_left = 34.0
+offset_top = 14.0
+offset_right = 98.0
+offset_bottom = 50.0
 texture = ExtResource("5_car")
-stretch_mode = 2
+stretch_mode = 5
 
 [node name="GrandmaTag" type="Label" parent="TopBar/HBox/CenterBox/RoadTrack"]
 layout_mode = 0
 offset_left = 0.0
-offset_top = -1.0
-offset_right = 76.0
-offset_bottom = 12.0
+offset_top = -2.0
+offset_right = 128.0
+offset_bottom = 16.0
 theme_override_colors/font_color = Color(1, 0.88, 0.35, 1)
-theme_override_font_sizes/font_size = 7
+theme_override_font_sizes/font_size = 12
 text = "AT GRANDMA'S!"
 
 [node name="TimerLabel" type="Label" parent="TopBar/HBox/CenterBox"]
-custom_minimum_size = Vector2(62, 0)
+custom_minimum_size = Vector2(114, 0)
 layout_mode = 2
 theme_override_colors/font_color = Color(0.55, 0.98, 0.56, 1)
-theme_override_font_sizes/font_size = 18
+theme_override_font_sizes/font_size = 30
 text = "02:10"
 horizontal_alignment = 1
 vertical_alignment = 1
 
 [node name="RightBox" type="HBoxContainer" parent="TopBar/HBox"]
-custom_minimum_size = Vector2(160, 0)
+custom_minimum_size = Vector2(280, 0)
 layout_mode = 2
 alignment = 2
-theme_override_constants/separation = 6
+theme_override_constants/separation = 12
 
 [node name="ComboPanel" type="PanelContainer" parent="TopBar/HBox/RightBox"]
 visible = false
@@ -163,40 +164,40 @@ layout_mode = 2
 
 [node name="ComboVBox" type="VBoxContainer" parent="TopBar/HBox/RightBox/ComboPanel"]
 layout_mode = 2
-theme_override_constants/separation = 1
+theme_override_constants/separation = 3
 
 [node name="ComboLabel" type="Label" parent="TopBar/HBox/RightBox/ComboPanel/ComboVBox"]
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.85, 0.25, 1)
-theme_override_font_sizes/font_size = 9
+theme_override_font_sizes/font_size = 14
 text = "x2 COMBO!"
 horizontal_alignment = 1
 
 [node name="ComboBar" type="ProgressBar" parent="TopBar/HBox/RightBox/ComboPanel/ComboVBox"]
-custom_minimum_size = Vector2(56, 5)
+custom_minimum_size = Vector2(96, 8)
 layout_mode = 2
 value = 100.0
 show_percentage = false
 
 [node name="ScoreLabel" type="Label" parent="TopBar/HBox/RightBox"]
-custom_minimum_size = Vector2(72, 0)
+custom_minimum_size = Vector2(128, 0)
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.92, 0.45, 1)
-theme_override_font_sizes/font_size = 16
+theme_override_font_sizes/font_size = 28
 text = "00000"
 horizontal_alignment = 2
 vertical_alignment = 1
 
 [node name="StageTag" type="Label" parent="."]
 layout_mode = 0
-offset_left = 10.0
-offset_top = 48.0
-offset_right = 440.0
-offset_bottom = 66.0
-theme_override_colors/font_color = Color(0.98, 0.96, 0.88, 0.95)
+offset_left = 18.0
+offset_top = 86.0
+offset_right = 760.0
+offset_bottom = 114.0
+theme_override_colors/font_color = Color(0.98, 0.96, 0.88, 0.96)
 theme_override_colors/font_outline_color = Color(0.11, 0.08, 0.19, 1)
-theme_override_constants/outline_size = 3
-theme_override_font_sizes/font_size = 11
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 18
 text = "STAGE 1: THE LIVING ROOM BLITZ  |  EGGS: 0/4"
 
 [node name="MomBanner" type="PanelContainer" parent="."]
@@ -205,17 +206,17 @@ layout_mode = 1
 anchors_preset = 5
 anchor_left = 0.5
 anchor_right = 0.5
-offset_left = -225.0
-offset_top = 66.0
-offset_right = 225.0
-offset_bottom = 94.0
+offset_left = -360.0
+offset_top = 120.0
+offset_right = 360.0
+offset_bottom = 166.0
 grow_horizontal = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_banner")
 
 [node name="BannerLabel" type="Label" parent="MomBanner"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.16, 0.11, 0.24, 1)
-theme_override_font_sizes/font_size = 11
+theme_override_font_sizes/font_size = 19
 text = "MOM: Visiting Grandma — call phone (E) for McDonald's!"
 horizontal_alignment = 1
 
@@ -225,13 +226,13 @@ anchors_preset = 12
 anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
-offset_top = -22.0
-offset_bottom = -4.0
+offset_top = -36.0
+offset_bottom = -8.0
 grow_horizontal = 2
 grow_vertical = 0
 theme_override_colors/font_color = Color(0.98, 0.96, 0.88, 0.96)
 theme_override_colors/font_outline_color = Color(0.11, 0.08, 0.19, 1)
-theme_override_constants/outline_size = 3
-theme_override_font_sizes/font_size = 10
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 16
 text = "WASD: Move  |  Hold Space/Click: Charge Spring Kick  |  Shift/Right-Click: Dash  |  E: Call Mom (Phone)  |  P: Pause  |  R: Retry"
 horizontal_alignment = 1

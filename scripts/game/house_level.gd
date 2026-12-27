@@ -32,6 +32,7 @@ var _warned_40: bool = false
 var _warned_15: bool = false
 var _last_tick_sec: int = -1
 var _world_rect: Rect2 = Rect2(-12, -9, 24, 19)
+var _cam_look_target: Vector3 = Vector3.ZERO
 var _spinning_carts: Array[Dictionary] = []
 
 
@@ -92,14 +93,15 @@ func _make_plane(rect: Rect2, y: float, tex_path: String, tile_scale: float = 2.
 	var pm := PlaneMesh.new()
 	pm.size = rect.size
 	mi.mesh = pm
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var uv_s := Vector3(maxf(1.0, rect.size.x / tile_scale), maxf(1.0, rect.size.y / tile_scale), 1.0)
-	mi.material_override = N64MeshFactory.make_mat(Color.WHITE, tex_path, 0.88, 0.0, Color.BLACK, false, uv_s)
+	mi.material_override = N64MeshFactory.make_mat(Color.WHITE, tex_path, 0.66, 0.0, Color.BLACK, false, uv_s)
 	mi.position = Vector3(rect.get_center().x, y, rect.get_center().y)
 	return mi
 
 
 func _build_environment() -> void:
-	# Vibrant N64 lawn grass
+	# Vibrant SM64 lawn grass
 	world_layer.add_child(_make_plane(_world_rect.grow(10.0), -0.04, "res://assets/textures/grass_64.png", 2.4))
 
 	# Concrete driveway leading out south from house
@@ -126,11 +128,12 @@ func _build_environment() -> void:
 		var rpm := PlaneMesh.new()
 		rpm.size = rug["size"]
 		rmi.mesh = rpm
-		rmi.material_override = N64MeshFactory.make_mat(Color.WHITE, str(rug["tex"]), 0.96)
+		rmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		rmi.material_override = N64MeshFactory.make_mat(Color.WHITE, str(rug["tex"]), 0.86)
 		rmi.position = rug["pos"]
 		world_layer.add_child(rmi)
 
-	# Low-poly yard bushes
+	# Smooth rounded yard bushes
 	for bpos in stage_data.get("bushes", []):
 		var bush := N64MeshFactory.build_bush()
 		bush.position = bpos
@@ -202,6 +205,7 @@ func _spawn_phone_player_and_objects() -> void:
 	player = PLAYER_SCENE.instantiate()
 	player.position = stage_data["player_spawn"]
 	entities_layer.add_child(player)
+	player.reset_motion()
 	player.kicked.connect(_on_player_kicked)
 
 	for odef in stage_data["objects"]:
@@ -209,6 +213,7 @@ func _spawn_phone_player_and_objects() -> void:
 		obj.position = odef["pos"]
 		entities_layer.add_child(obj)
 		obj.setup(str(odef["type"]), false)
+		obj.reset_physics_interpolation()
 		_connect_object_signals(obj)
 		objects.append(obj)
 
@@ -222,8 +227,10 @@ func _connect_object_signals(obj: KickableObject3D) -> void:
 
 func _configure_camera() -> void:
 	var focus: Vector3 = player.position if player else Vector3.ZERO
+	_cam_look_target = focus
 	camera.position = focus + CAM_OFFSET
-	camera.look_at(focus + Vector3(0, 0.4, 0), Vector3.UP)
+	camera.look_at(focus + Vector3(0, 0.35, 0), Vector3.UP)
+	camera.reset_physics_interpolation()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -256,12 +263,12 @@ func _process(delta: float) -> void:
 			cart.queue_free()
 			_spinning_carts.remove_at(i)
 
-	# Manual hitstop cleanly freezes gameplay without touching Engine.time_scale
+	_update_camera(delta)
+
+	# Ultra-crisp brief hitstop only pauses gameplay timer without freezing camera smoothing
 	if _hitstop_timer > 0.0:
 		_hitstop_timer = maxf(0.0, _hitstop_timer - delta)
 		return
-
-	_update_camera(delta)
 
 	if not GameState.stage_active or GameState.paused:
 		return
@@ -309,13 +316,15 @@ func trigger_time_up() -> void:
 
 
 func _update_camera(delta: float) -> void:
-	if player != null:
-		var look_target: Vector3 = player.position + player.aim_dir * 0.75
-		look_target.x = clampf(look_target.x, _world_rect.position.x + 5.0, _world_rect.end.x - 5.0)
-		look_target.z = clampf(look_target.z, _world_rect.position.y + 4.0, _world_rect.end.y - 4.0)
-		var desired_pos: Vector3 = look_target + CAM_OFFSET
-		camera.position = camera.position.lerp(desired_pos, minf(1.0, delta * 6.5))
-		camera.look_at(look_target + Vector3(0, 0.35, 0), Vector3.UP)
+	if player != null and player.is_inside_tree():
+		var p_pos: Vector3 = player.get_global_transform_interpolated().origin
+		var target_look: Vector3 = p_pos + player.aim_dir * 0.85
+		target_look.x = clampf(target_look.x, _world_rect.position.x + 5.0, _world_rect.end.x - 5.0)
+		target_look.z = clampf(target_look.z, _world_rect.position.y + 4.0, _world_rect.end.y - 4.0)
+		_cam_look_target = AccelerationEngine.exp_damp_vec3(_cam_look_target, target_look, 8.5, delta)
+		var desired_pos: Vector3 = _cam_look_target + CAM_OFFSET
+		camera.position = AccelerationEngine.exp_damp_vec3(camera.position, desired_pos, 9.0, delta)
+		camera.look_at(_cam_look_target + Vector3(0, 0.35, 0), Vector3.UP)
 	if _shake_trauma > 0.0:
 		_shake_trauma = maxf(0.0, _shake_trauma - delta * 2.8)
 		var amt: float = _shake_trauma * _shake_trauma * 0.55
@@ -341,8 +350,7 @@ func _spawn_floating_text(pos: Vector3, text: String, col: Color, size: int = 44
 
 func _on_player_kicked(is_charged: bool, _power: float, hit_count: int, aim_dir: Vector3) -> void:
 	if is_charged and hit_count > 0:
-		_hitstop_timer = 0.042
-		_add_shake(0.5, aim_dir)
+		_add_shake(0.45, aim_dir)
 	elif hit_count > 0:
 		_add_shake(0.22, aim_dir)
 
@@ -361,8 +369,8 @@ func _on_window_cracked(world_pos: Vector3) -> void:
 
 
 func _on_window_shattered(world_pos: Vector3) -> void:
-	_hitstop_timer = 0.04
-	_add_shake(0.68)
+	_hitstop_timer = 0.022
+	_add_shake(0.62)
 	_spawn_floating_text(world_pos + Vector3(0, 0.65, 0), "CRASH! +50", Color(0.72, 0.96, 1.0), 46)
 
 

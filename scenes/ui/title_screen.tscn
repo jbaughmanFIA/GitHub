@@ -5,19 +5,19 @@
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_play"]
 bg_color = Color(0.95, 0.72, 0.14, 1)
-border_width_left = 3
-border_width_top = 3
-border_width_right = 3
-border_width_bottom = 4
+border_width_left = 4
+border_width_top = 4
+border_width_right = 4
+border_width_bottom = 6
 border_color = Color(0.11, 0.08, 0.19, 1)
-corner_radius_top_left = 6
-corner_radius_top_right = 6
-corner_radius_bottom_right = 6
-corner_radius_bottom_left = 6
-content_margin_left = 26.0
-content_margin_top = 5.0
-content_margin_right = 26.0
-content_margin_bottom = 5.0
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_right = 12
+corner_radius_bottom_left = 12
+content_margin_left = 42.0
+content_margin_top = 8.0
+content_margin_right = 42.0
+content_margin_bottom = 8.0
 
 [node name="TitleScreen" type="Control"]
 layout_mode = 3
@@ -48,7 +48,8 @@ stretch = true
 
 [node name="SubViewport" type="SubViewport" parent="SubViewportContainer"]
 handle_input_locally = false
-size = Vector2i(640, 360)
+msaa_3d = 2
+size = Vector2i(1280, 720)
 render_target_update_mode = 4
 
 [node name="Tint" type="ColorRect" parent="."]
@@ -59,23 +60,23 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-color = Color(0.06, 0.10, 0.18, 0.24)
+color = Color(0.06, 0.10, 0.18, 0.22)
 
 [node name="CenterVBox" type="VBoxContainer" parent="."]
 layout_mode = 1
 anchors_preset = 5
 anchor_left = 0.5
 anchor_right = 0.5
-offset_left = -250.0
-offset_top = 12.0
-offset_right = 250.0
-offset_bottom = 228.0
+offset_left = -460.0
+offset_top = 20.0
+offset_right = 460.0
+offset_bottom = 410.0
 grow_horizontal = 2
-theme_override_constants/separation = 7
+theme_override_constants/separation = 12
 alignment = 1
 
 [node name="Logo" type="TextureRect" parent="CenterVBox"]
-custom_minimum_size = Vector2(360, 96)
+custom_minimum_size = Vector2(560, 148)
 layout_mode = 2
 size_flags_horizontal = 4
 texture = ExtResource("2_logo")
@@ -85,45 +86,45 @@ stretch_mode = 5
 layout_mode = 2
 theme_override_colors/font_color = Color(0.99, 0.96, 0.86, 1)
 theme_override_colors/font_outline_color = Color(0.11, 0.08, 0.19, 1)
-theme_override_constants/outline_size = 4
-theme_override_font_sizes/font_size = 11
-text = "64-Bit 3D! Kick EVERYTHING out the windows before Mom leaves Grandma's!"
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 20
+text = "Smooth 64-Bit 3D! Kick EVERYTHING out the windows before Mom leaves Grandma's!"
 horizontal_alignment = 1
 
 [node name="PlayBtn" type="Button" parent="CenterVBox"]
 layout_mode = 2
 size_flags_horizontal = 4
 theme_override_colors/font_color = Color(0.11, 0.08, 0.19, 1)
-theme_override_font_sizes/font_size = 16
+theme_override_font_sizes/font_size = 28
 theme_override_styles/normal = SubResource("StyleBoxFlat_play")
 text = "PLAY 64!"
 
 [node name="StagesRow" type="HBoxContainer" parent="CenterVBox"]
 layout_mode = 2
 alignment = 1
-theme_override_constants/separation = 10
+theme_override_constants/separation = 18
 
 [node name="Stage1Btn" type="Button" parent="CenterVBox/StagesRow"]
-custom_minimum_size = Vector2(148, 40)
+custom_minimum_size = Vector2(268, 68)
 layout_mode = 2
 toggle_mode = true
-theme_override_font_sizes/font_size = 10
+theme_override_font_sizes/font_size = 18
 text = "1: Living Room (2:10)
 NEW"
 
 [node name="Stage2Btn" type="Button" parent="CenterVBox/StagesRow"]
-custom_minimum_size = Vector2(148, 40)
+custom_minimum_size = Vector2(268, 68)
 layout_mode = 2
 toggle_mode = true
-theme_override_font_sizes/font_size = 10
+theme_override_font_sizes/font_size = 18
 text = "2: Play & Kitchen (2:50)
 NEW"
 
 [node name="Stage3Btn" type="Button" parent="CenterVBox/StagesRow"]
-custom_minimum_size = Vector2(148, 40)
+custom_minimum_size = Vector2(268, 68)
 layout_mode = 2
 toggle_mode = true
-theme_override_font_sizes/font_size = 10
+theme_override_font_sizes/font_size = 18
 text = "3: Full House (3:40)
 NEW"
 
@@ -134,16 +135,16 @@ anchor_left = 0.5
 anchor_top = 1.0
 anchor_right = 0.5
 anchor_bottom = 1.0
-offset_left = -280.0
-offset_top = -58.0
-offset_right = 280.0
-offset_bottom = -8.0
+offset_left = -540.0
+offset_top = -98.0
+offset_right = 540.0
+offset_bottom = -16.0
 grow_horizontal = 2
 grow_vertical = 0
 theme_override_colors/font_color = Color(0.99, 0.96, 0.88, 1)
 theme_override_colors/font_outline_color = Color(0.11, 0.08, 0.19, 1)
-theme_override_constants/outline_size = 4
-theme_override_font_sizes/font_size = 10
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 17
 text = "CONTROLS: WASD/Arrows Move  •  Hold Space/Click Charge Spring Kick  •  Shift Dash  •  E Call Mom!
 EASTER EGGS: Call the cordless phone before Mom leaves Grandma's for McDonald's (+1:00 / -0:30)...
 and try kicking the cat, charging the CRT TV, or sinking a long basketball shot!"

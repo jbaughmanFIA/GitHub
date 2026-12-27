@@ -53,6 +53,7 @@ var _last_hit_cd: float = 0.0
 var _screen_mat: StandardMaterial3D = null
 var _shadow_mesh: MeshInstance3D = null
 var _anim_t: float = 0.0
+var _pet_accel := AccelerationEngine.new()
 
 @onready var model_pivot: Node3D = $ModelPivot
 @onready var parachute_node: Node3D = $ParachuteNode
@@ -61,6 +62,9 @@ var _anim_t: float = 0.0
 
 func _ready() -> void:
 	add_to_group("kickables")
+	_pet_accel.accel_rate = 9.0
+	_pet_accel.decel_rate = 8.0
+	_pet_accel.turn_traction = 6.5
 	_build_shadow()
 	_update_collision_layers()
 
@@ -73,10 +77,11 @@ func _build_shadow() -> void:
 	cyl.top_radius = radius * 1.08
 	cyl.bottom_radius = radius * 1.08
 	cyl.height = 0.02
-	cyl.radial_segments = 12
+	cyl.radial_segments = 20
 	_shadow_mesh.mesh = cyl
+	_shadow_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.06, 0.04, 0.12, 0.36)
+	mat.albedo_color = Color(0.06, 0.04, 0.12, 0.34)
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	_shadow_mesh.material_override = mat
@@ -207,6 +212,7 @@ func launch_through_window(win_pos: Vector3, outward_normal: Vector3) -> void:
 	_exit_elapsed = 0.0
 	_update_collision_layers()
 	global_position = Vector3(win_pos.x, 0.0, win_pos.z) + outward_normal * 0.35
+	reset_physics_interpolation()
 	var out_speed: float = clampf(vel_xz.length() * 0.52, 4.4, 7.6)
 	var scatter: float = randf_range(-0.32, 0.32)
 	vel_xz = outward_normal.rotated(Vector3.UP, scatter) * out_speed
@@ -235,7 +241,7 @@ func _physics_process(delta: float) -> void:
 	if _last_hit_cd > 0.0:
 		_last_hit_cd -= delta
 
-	_squash = _squash.lerp(Vector3.ONE, minf(1.0, delta * 14.0))
+	_squash = AccelerationEngine.exp_damp_vec3(_squash, Vector3.ONE, 14.0, delta)
 
 	if state == State.INSIDE:
 		_process_inside(delta)
@@ -268,7 +274,9 @@ func _process_inside(delta: float) -> void:
 		var spd: float = 1.65 if type_id != "hamster_ball" else 2.55
 		if type_id == "kitten":
 			spd = 2.1
-		vel_xz = vel_xz.lerp(_wander_dir * spd, minf(1.0, delta * 4.0))
+		_pet_accel.max_speed = spd
+		_pet_accel.velocity = vel_xz
+		vel_xz = _pet_accel.step_xz(_wander_dir, delta, 1.0)
 	else:
 		var fric: float = friction * (0.35 if height_y > 0.12 else 1.0)
 		var speed: float = vel_xz.length()
