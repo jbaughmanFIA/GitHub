@@ -1,0 +1,175 @@
+[gd_scene load_steps=9 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/title_screen.gd" id="1_title"]
+[ext_resource type="Texture2D" path="res://assets/sprites/environment/grass_yard.png" id="2_grass"]
+[ext_resource type="Texture2D" path="res://assets/sprites/environment/floor_wood.png" id="3_wood"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui/title_logo.png" id="4_logo"]
+[ext_resource type="Texture2D" path="res://assets/sprites/player/player_crazy_leg.png" id="5_plr"]
+[ext_resource type="Texture2D" path="res://assets/sprites/objects/soccer_ball.png" id="6_ball"]
+[ext_resource type="Texture2D" path="res://assets/sprites/environment/window_v_intact.png" id="7_win"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_play"]
+bg_color = Color(0.95, 0.72, 0.14, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 3
+border_color = Color(0.11, 0.08, 0.19, 1)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_right = 5
+corner_radius_bottom_left = 5
+content_margin_left = 18.0
+content_margin_top = 4.0
+content_margin_right = 18.0
+content_margin_bottom = 4.0
+
+[node name="TitleScreen" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+script = ExtResource("1_title")
+
+[node name="GrassBG" type="TextureRect" parent="."]
+texture_repeat = 2
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+texture = ExtResource("2_grass")
+stretch_mode = 1
+
+[node name="Shade" type="ColorRect" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.08, 0.14, 0.18, 0.35)
+
+[node name="FloorStrip" type="TextureRect" parent="."]
+texture_repeat = 2
+layout_mode = 0
+offset_top = 182.0
+offset_right = 438.0
+offset_bottom = 250.0
+texture = ExtResource("3_wood")
+stretch_mode = 1
+
+[node name="WallCapTop" type="ColorRect" parent="."]
+layout_mode = 0
+offset_top = 176.0
+offset_right = 446.0
+offset_bottom = 183.0
+color = Color(0.14, 0.11, 0.22, 1)
+
+[node name="WallCapRight" type="ColorRect" parent="."]
+layout_mode = 0
+offset_left = 436.0
+offset_top = 176.0
+offset_right = 448.0
+offset_bottom = 252.0
+color = Color(0.14, 0.11, 0.22, 1)
+
+[node name="DemoStage" type="Node2D" parent="."]
+
+[node name="DemoWindow" type="Sprite2D" parent="DemoStage"]
+position = Vector2(442, 214)
+texture = ExtResource("7_win")
+
+[node name="DemoPlayer" type="Sprite2D" parent="DemoStage"]
+position = Vector2(360, 212)
+texture = ExtResource("5_plr")
+hframes = 4
+vframes = 4
+
+[node name="DemoBall" type="Sprite2D" parent="DemoStage"]
+position = Vector2(394, 214)
+texture = ExtResource("6_ball")
+
+[node name="CenterVBox" type="VBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -190.0
+offset_top = 10.0
+offset_right = 190.0
+offset_bottom = 174.0
+grow_horizontal = 2
+theme_override_constants/separation = 6
+alignment = 1
+
+[node name="Logo" type="TextureRect" parent="CenterVBox"]
+custom_minimum_size = Vector2(280, 76)
+layout_mode = 2
+size_flags_horizontal = 4
+texture = ExtResource("4_logo")
+stretch_mode = 5
+
+[node name="Tagline" type="Label" parent="CenterVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.99, 0.96, 0.86, 1)
+theme_override_colors/font_outline_color = Color(0.11, 0.08, 0.19, 1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 9
+text = "Mom's almost home! Kick EVERYTHING out the windows!"
+horizontal_alignment = 1
+
+[node name="PlayBtn" type="Button" parent="CenterVBox"]
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_colors/font_color = Color(0.11, 0.08, 0.19, 1)
+theme_override_font_sizes/font_size = 13
+theme_override_styles/normal = SubResource("StyleBoxFlat_play")
+text = "PLAY!"
+
+[node name="StagesRow" type="HBoxContainer" parent="CenterVBox"]
+layout_mode = 2
+alignment = 1
+theme_override_constants/separation = 8
+
+[node name="Stage1Btn" type="Button" parent="CenterVBox/StagesRow"]
+custom_minimum_size = Vector2(106, 32)
+layout_mode = 2
+toggle_mode = true
+theme_override_font_sizes/font_size = 9
+text = "1: Living Room
+NEW"
+
+[node name="Stage2Btn" type="Button" parent="CenterVBox/StagesRow"]
+custom_minimum_size = Vector2(106, 32)
+layout_mode = 2
+toggle_mode = true
+theme_override_font_sizes/font_size = 9
+text = "2: Play & Kitchen
+NEW"
+
+[node name="Stage3Btn" type="Button" parent="CenterVBox/StagesRow"]
+custom_minimum_size = Vector2(106, 32)
+layout_mode = 2
+toggle_mode = true
+theme_override_font_sizes/font_size = 9
+text = "3: Full House
+NEW"
+
+[node name="InfoCard" type="Label" parent="."]
+layout_mode = 0
+offset_left = 14.0
+offset_top = 192.0
+offset_right = 308.0
+offset_bottom = 242.0
+theme_override_colors/font_color = Color(0.99, 0.96, 0.88, 1)
+theme_override_colors/font_outline_color = Color(0.11, 0.08, 0.19, 1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 9
+text = "HOW TO PLAY:
+• WASD / Arrows to move  • Shift / Right-Click to Hop-Dash
+• Hold Space / Click to coil Crazy Leg's spring for MEGA-KICKS!
+• Pets pop safety parachutes on the lawn! (+SAFE BONUS)"

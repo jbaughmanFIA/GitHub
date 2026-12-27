@@ -1,0 +1,217 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/hud.gd" id="1_hud"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui/store_icon.png" id="2_store"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui/house_icon.png" id="3_house"]
+[ext_resource type="Texture2D" path="res://assets/sprites/ui/mom_car.png" id="4_car"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_bar"]
+bg_color = Color(0.11, 0.08, 0.19, 0.9)
+border_width_bottom = 2
+border_color = Color(0.97, 0.78, 0.19, 1)
+content_margin_left = 6.0
+content_margin_top = 3.0
+content_margin_right = 6.0
+content_margin_bottom = 3.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_banner"]
+bg_color = Color(0.98, 0.95, 0.86, 0.96)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.89, 0.22, 0.24, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_right = 4
+corner_radius_bottom_left = 4
+content_margin_left = 8.0
+content_margin_top = 3.0
+content_margin_right = 8.0
+content_margin_bottom = 3.0
+
+[node name="HUD" type="Control"]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+script = ExtResource("1_hud")
+
+[node name="TopBar" type="PanelContainer" parent="."]
+layout_mode = 1
+anchors_preset = 10
+anchor_right = 1.0
+offset_bottom = 34.0
+grow_horizontal = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_bar")
+
+[node name="HBox" type="HBoxContainer" parent="TopBar"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="LeftBox" type="VBoxContainer" parent="TopBar/HBox"]
+custom_minimum_size = Vector2(118, 0)
+layout_mode = 2
+theme_override_constants/separation = 2
+
+[node name="CleanedLabel" type="Label" parent="TopBar/HBox/LeftBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.98, 0.96, 0.88, 1)
+theme_override_font_sizes/font_size = 9
+text = "CLEANED 0/12"
+
+[node name="CleanedBar" type="ProgressBar" parent="TopBar/HBox/LeftBox"]
+custom_minimum_size = Vector2(0, 7)
+layout_mode = 2
+max_value = 12.0
+show_percentage = false
+
+[node name="CenterBox" type="HBoxContainer" parent="TopBar/HBox"]
+layout_mode = 2
+size_flags_horizontal = 3
+alignment = 1
+theme_override_constants/separation = 6
+
+[node name="RoadTrack" type="Control" parent="TopBar/HBox/CenterBox"]
+custom_minimum_size = Vector2(148, 22)
+layout_mode = 2
+
+[node name="RoadLine" type="ColorRect" parent="TopBar/HBox/CenterBox/RoadTrack"]
+layout_mode = 0
+offset_left = 14.0
+offset_top = 12.0
+offset_right = 134.0
+offset_bottom = 17.0
+color = Color(0.28, 0.31, 0.39, 1)
+
+[node name="DashLine" type="ColorRect" parent="TopBar/HBox/CenterBox/RoadTrack"]
+layout_mode = 0
+offset_left = 18.0
+offset_top = 14.0
+offset_right = 130.0
+offset_bottom = 15.0
+color = Color(0.98, 0.82, 0.25, 0.8)
+
+[node name="StoreIcon" type="TextureRect" parent="TopBar/HBox/CenterBox/RoadTrack"]
+layout_mode = 0
+offset_left = 0.0
+offset_top = 3.0
+offset_right = 16.0
+offset_bottom = 19.0
+texture = ExtResource("2_store")
+stretch_mode = 2
+
+[node name="HouseIcon" type="TextureRect" parent="TopBar/HBox/CenterBox/RoadTrack"]
+layout_mode = 0
+offset_left = 132.0
+offset_top = 3.0
+offset_right = 148.0
+offset_bottom = 19.0
+texture = ExtResource("3_house")
+stretch_mode = 2
+
+[node name="MomCar" type="TextureRect" parent="TopBar/HBox/CenterBox/RoadTrack"]
+layout_mode = 0
+offset_left = 14.0
+offset_top = 3.0
+offset_right = 42.0
+offset_bottom = 19.0
+texture = ExtResource("4_car")
+stretch_mode = 2
+
+[node name="TimerLabel" type="Label" parent="TopBar/HBox/CenterBox"]
+custom_minimum_size = Vector2(46, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(0.55, 0.98, 0.56, 1)
+theme_override_font_sizes/font_size = 13
+text = "01:05"
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="RightBox" type="HBoxContainer" parent="TopBar/HBox"]
+custom_minimum_size = Vector2(128, 0)
+layout_mode = 2
+alignment = 2
+theme_override_constants/separation = 5
+
+[node name="ComboPanel" type="PanelContainer" parent="TopBar/HBox/RightBox"]
+visible = false
+layout_mode = 2
+
+[node name="ComboVBox" type="VBoxContainer" parent="TopBar/HBox/RightBox/ComboPanel"]
+layout_mode = 2
+theme_override_constants/separation = 1
+
+[node name="ComboLabel" type="Label" parent="TopBar/HBox/RightBox/ComboPanel/ComboVBox"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.85, 0.25, 1)
+theme_override_font_sizes/font_size = 8
+text = "x2 COMBO!"
+horizontal_alignment = 1
+
+[node name="ComboBar" type="ProgressBar" parent="TopBar/HBox/RightBox/ComboPanel/ComboVBox"]
+custom_minimum_size = Vector2(46, 4)
+layout_mode = 2
+value = 100.0
+show_percentage = false
+
+[node name="ScoreLabel" type="Label" parent="TopBar/HBox/RightBox"]
+custom_minimum_size = Vector2(54, 0)
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.92, 0.45, 1)
+theme_override_font_sizes/font_size = 12
+text = "00000"
+horizontal_alignment = 2
+vertical_alignment = 1
+
+[node name="StageTag" type="Label" parent="."]
+layout_mode = 0
+offset_left = 8.0
+offset_top = 37.0
+offset_right = 240.0
+offset_bottom = 52.0
+theme_override_colors/font_color = Color(0.98, 0.96, 0.88, 0.92)
+theme_override_colors/font_outline_color = Color(0.11, 0.08, 0.19, 1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 9
+text = "STAGE 1: THE LIVING ROOM BLITZ"
+
+[node name="MomBanner" type="PanelContainer" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -165.0
+offset_top = 39.0
+offset_right = 165.0
+offset_bottom = 62.0
+grow_horizontal = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_banner")
+
+[node name="BannerLabel" type="Label" parent="MomBanner"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.16, 0.11, 0.24, 1)
+theme_override_font_sizes/font_size = 9
+text = "MOM: Leaving the grocery store now!"
+horizontal_alignment = 1
+
+[node name="ControlsHint" type="Label" parent="."]
+layout_mode = 1
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -17.0
+offset_bottom = -3.0
+grow_horizontal = 2
+grow_vertical = 0
+theme_override_colors/font_color = Color(0.98, 0.96, 0.88, 0.95)
+theme_override_colors/font_outline_color = Color(0.11, 0.08, 0.19, 1)
+theme_override_constants/outline_size = 3
+theme_override_font_sizes/font_size = 8
+text = "WASD/Arrows: Move  |  Hold Space/Click: Charge Spring Kick  |  Shift/Right-Click: Dash  |  P: Pause  |  R: Retry"
+horizontal_alignment = 1

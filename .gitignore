@@ -1,0 +1,12 @@
+# Godot 4 generated cache and temporary files
+.godot/
+*.tmp
+export_presets.cfg
+
+# Python artifacts
+__pycache__/
+*.pyc
+
+# OS metadata
+.DS_Store
+Thumbs.db
