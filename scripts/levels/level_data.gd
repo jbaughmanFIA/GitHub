@@ -1,7 +1,10 @@
 class_name LevelData
 extends RefCounted
 
-const WALL_THICKNESS: float = 16.0
+# 3D world units = meters on the XZ ground plane (Y is up!)
+const WALL_THICKNESS: float = 0.65
+const WALL_HEIGHT_FULL: float = 2.35
+const WALL_HEIGHT_CUTAWAY: float = 1.15
 
 const OBJECT_CATALOG: Dictionary = {
 	# Heavy furniture
@@ -9,199 +12,196 @@ const OBJECT_CATALOG: Dictionary = {
 		"name": "Coffee Table",
 		"category": "furniture",
 		"mass": 2.8,
-		"radius": 13.0,
-		"friction": 240.0,
+		"radius": 0.68,
+		"friction": 10.5,
 		"restitution": 0.42,
 		"points": 200,
 		"is_pet": false,
-		"sprite": "res://assets/sprites/objects/coffee_table.png",
-		"hframes": 1,
-		"kick_resist": 0.92,
+		"kick_resist": 0.90,
+		"scale_y": 0.62,
 	},
 	"dining_table": {
 		"name": "Dining Table",
 		"category": "furniture",
 		"mass": 3.6,
-		"radius": 16.0,
-		"friction": 270.0,
+		"radius": 0.85,
+		"friction": 11.5,
 		"restitution": 0.36,
 		"points": 300,
 		"is_pet": false,
-		"sprite": "res://assets/sprites/objects/dining_table.png",
-		"hframes": 1,
-		"kick_resist": 1.0,
+		"kick_resist": 0.98,
+		"scale_y": 0.86,
 	},
 	"lamp_table": {
 		"name": "Lamp Table",
 		"category": "furniture",
 		"mass": 1.8,
-		"radius": 10.0,
-		"friction": 195.0,
+		"radius": 0.50,
+		"friction": 8.6,
 		"restitution": 0.45,
 		"points": 160,
 		"is_pet": false,
-		"sprite": "res://assets/sprites/objects/lamp_table.png",
-		"hframes": 1,
 		"kick_resist": 0.72,
+		"scale_y": 1.15,
 	},
 	"tv_crt": {
 		"name": "CRT TV",
 		"category": "furniture",
 		"mass": 2.5,
-		"radius": 12.0,
-		"friction": 225.0,
+		"radius": 0.58,
+		"friction": 9.8,
 		"restitution": 0.38,
 		"points": 240,
 		"is_pet": false,
-		"sprite": "res://assets/sprites/objects/tv_crt.png",
-		"hframes": 1,
-		"kick_resist": 0.88,
+		"kick_resist": 0.86,
+		"scale_y": 1.0,
 	},
 	# Bouncy balls
 	"soccer_ball": {
 		"name": "Soccer Ball",
 		"category": "ball",
 		"mass": 0.65,
-		"radius": 7.5,
-		"friction": 95.0,
+		"radius": 0.38,
+		"friction": 4.2,
 		"restitution": 0.86,
 		"points": 100,
 		"is_pet": false,
-		"sprite": "res://assets/sprites/objects/soccer_ball.png",
-		"hframes": 1,
 		"kick_resist": 0.25,
+		"scale_y": 0.72,
 	},
 	"basketball": {
 		"name": "Basketball",
 		"category": "ball",
 		"mass": 0.75,
-		"radius": 7.5,
-		"friction": 105.0,
+		"radius": 0.39,
+		"friction": 4.5,
 		"restitution": 0.88,
 		"points": 100,
 		"is_pet": false,
-		"sprite": "res://assets/sprites/objects/basketball.png",
-		"hframes": 1,
 		"kick_resist": 0.28,
+		"scale_y": 0.74,
 	},
 	"beach_ball": {
 		"name": "Beach Ball",
 		"category": "ball",
 		"mass": 0.45,
-		"radius": 9.0,
-		"friction": 85.0,
+		"radius": 0.45,
+		"friction": 3.6,
 		"restitution": 0.90,
 		"points": 110,
 		"is_pet": false,
-		"sprite": "res://assets/sprites/objects/beach_ball.png",
-		"hframes": 1,
 		"kick_resist": 0.20,
+		"scale_y": 0.88,
 	},
 	# Toys
 	"teddy_bear": {
 		"name": "Teddy Bear",
 		"category": "toy",
 		"mass": 0.6,
-		"radius": 8.0,
-		"friction": 145.0,
+		"radius": 0.38,
+		"friction": 6.2,
 		"restitution": 0.56,
 		"points": 120,
 		"is_pet": false,
-		"sprite": "res://assets/sprites/objects/teddy_bear.png",
-		"hframes": 1,
 		"kick_resist": 0.30,
+		"scale_y": 0.92,
 	},
 	"toy_robot": {
 		"name": "Toy Robot",
 		"category": "toy",
 		"mass": 1.0,
-		"radius": 8.5,
-		"friction": 155.0,
+		"radius": 0.40,
+		"friction": 6.6,
 		"restitution": 0.52,
 		"points": 140,
 		"is_pet": false,
-		"sprite": "res://assets/sprites/objects/toy_robot.png",
-		"hframes": 1,
 		"kick_resist": 0.42,
+		"scale_y": 1.25,
 	},
 	"toy_truck": {
 		"name": "Toy Truck",
 		"category": "toy",
 		"mass": 1.15,
-		"radius": 9.0,
-		"friction": 115.0,
+		"radius": 0.46,
+		"friction": 5.0,
 		"restitution": 0.55,
 		"points": 135,
 		"is_pet": false,
-		"sprite": "res://assets/sprites/objects/toy_truck.png",
-		"hframes": 1,
 		"kick_resist": 0.45,
+		"scale_y": 0.6,
 	},
 	"skateboard": {
 		"name": "Skateboard",
 		"category": "toy",
 		"mass": 0.9,
-		"radius": 8.5,
-		"friction": 75.0,
+		"radius": 0.44,
+		"friction": 3.2,
 		"restitution": 0.62,
 		"points": 145,
 		"is_pet": false,
-		"sprite": "res://assets/sprites/objects/skateboard.png",
-		"hframes": 1,
 		"kick_resist": 0.35,
+		"scale_y": 0.28,
 	},
 	# Small animals (cartoon slapstick safety parachutes!)
 	"cat": {
 		"name": "Tabby Cat",
 		"category": "animal",
 		"mass": 0.95,
-		"radius": 9.0,
-		"friction": 130.0,
+		"radius": 0.42,
+		"friction": 5.6,
 		"restitution": 0.60,
 		"points": 180,
 		"is_pet": true,
-		"sprite": "res://assets/sprites/objects/cat_sheet.png",
-		"hframes": 3,
 		"kick_resist": 0.38,
+		"scale_y": 0.82,
+	},
+	"kitten": {
+		"name": "Secret Kitten",
+		"category": "animal",
+		"mass": 0.45,
+		"radius": 0.28,
+		"friction": 4.4,
+		"restitution": 0.78,
+		"points": 200,
+		"is_pet": true,
+		"kick_resist": 0.22,
+		"scale_y": 0.55,
 	},
 	"hamster_ball": {
 		"name": "Hamster Ball",
 		"category": "animal",
 		"mass": 0.55,
-		"radius": 8.5,
-		"friction": 65.0,
+		"radius": 0.42,
+		"friction": 2.9,
 		"restitution": 0.85,
 		"points": 165,
 		"is_pet": true,
-		"sprite": "res://assets/sprites/objects/hamster_ball_sheet.png",
-		"hframes": 2,
 		"kick_resist": 0.25,
+		"scale_y": 0.80,
 	},
 	"corgi": {
 		"name": "Corgi Pup",
 		"category": "animal",
 		"mass": 1.1,
-		"radius": 9.5,
-		"friction": 135.0,
+		"radius": 0.46,
+		"friction": 5.8,
 		"restitution": 0.58,
 		"points": 190,
 		"is_pet": true,
-		"sprite": "res://assets/sprites/objects/corgi_sheet.png",
-		"hframes": 3,
 		"kick_resist": 0.42,
+		"scale_y": 0.85,
 	},
 	"bunny": {
 		"name": "Floppy Bunny",
 		"category": "animal",
 		"mass": 0.7,
-		"radius": 8.0,
-		"friction": 120.0,
+		"radius": 0.38,
+		"friction": 5.2,
 		"restitution": 0.72,
 		"points": 175,
 		"is_pet": true,
-		"sprite": "res://assets/sprites/objects/bunny_sheet.png",
-		"hframes": 3,
 		"kick_resist": 0.32,
+		"scale_y": 0.96,
 	},
 }
 
@@ -222,17 +222,18 @@ static func get_stage(index: int) -> Dictionary:
 
 static func build_wall_segments_for_edge(
 	is_horizontal: bool,
-	fixed_pos: float,
+	fixed_coord: float,
 	start_coord: float,
 	end_coord: float,
 	openings: Array,
+	is_cutaway: bool = false,
 	thickness: float = WALL_THICKNESS
-) -> Array[Rect2]:
-	"""Subtracts sorted non-overlapping opening intervals [center, span] from a wall edge."""
+) -> Array[Dictionary]:
+	"""Subtracts opening intervals [center, span] from a wall edge on the XZ plane."""
 	var sorted_openings: Array = openings.duplicate()
 	sorted_openings.sort_custom(func(a, b): return float(a["center"]) < float(b["center"]))
 
-	var segs: Array[Rect2] = []
+	var segs: Array[Dictionary] = []
 	var cursor: float = start_coord
 	var half_t: float = thickness * 0.5
 
@@ -241,27 +242,31 @@ static func build_wall_segments_for_edge(
 		var half_span: float = float(op["span"]) * 0.5
 		var gap_start: float = c - half_span
 		var gap_end: float = c + half_span
-		if gap_start > cursor + 0.5:
+		if gap_start > cursor + 0.02:
+			var rect: Rect2
 			if is_horizontal:
-				segs.append(Rect2(cursor, fixed_pos - half_t, gap_start - cursor, thickness))
+				rect = Rect2(cursor, fixed_coord - half_t, gap_start - cursor, thickness)
 			else:
-				segs.append(Rect2(fixed_pos - half_t, cursor, thickness, gap_start - cursor))
+				rect = Rect2(fixed_coord - half_t, cursor, thickness, gap_start - cursor)
+			segs.append({"rect": rect, "cutaway": is_cutaway})
 		cursor = maxf(cursor, gap_end)
 
-	if end_coord > cursor + 0.5:
+	if end_coord > cursor + 0.02:
+		var rect_end: Rect2
 		if is_horizontal:
-			segs.append(Rect2(cursor, fixed_pos - half_t, end_coord - cursor, thickness))
+			rect_end = Rect2(cursor, fixed_coord - half_t, end_coord - cursor, thickness)
 		else:
-			segs.append(Rect2(fixed_pos - half_t, cursor, thickness, end_coord - cursor))
+			rect_end = Rect2(fixed_coord - half_t, cursor, thickness, end_coord - cursor)
+		segs.append({"rect": rect_end, "cutaway": is_cutaway})
 
 	return segs
 
 
-static func _make_exterior_walls(house_rect: Rect2, windows: Array) -> Array[Rect2]:
+static func _make_exterior_walls(house_rect: Rect2, windows: Array) -> Array[Dictionary]:
 	var x0: float = house_rect.position.x
-	var y0: float = house_rect.position.y
+	var z0: float = house_rect.position.y
 	var x1: float = house_rect.end.x
-	var y1: float = house_rect.end.y
+	var z1: float = house_rect.end.y
 	var half_t: float = WALL_THICKNESS * 0.5
 
 	var north_ops: Array = []
@@ -270,223 +275,231 @@ static func _make_exterior_walls(house_rect: Rect2, windows: Array) -> Array[Rec
 	var east_ops: Array = []
 
 	for w in windows:
+		var p: Vector3 = w["pos"]
 		match str(w["side"]):
 			"north":
-				north_ops.append({"center": w["pos"].x, "span": w["span"]})
+				north_ops.append({"center": p.x, "span": w["span"]})
 			"south":
-				south_ops.append({"center": w["pos"].x, "span": w["span"]})
+				south_ops.append({"center": p.x, "span": w["span"]})
 			"west":
-				west_ops.append({"center": w["pos"].y, "span": w["span"]})
+				west_ops.append({"center": p.z, "span": w["span"]})
 			"east":
-				east_ops.append({"center": w["pos"].y, "span": w["span"]})
+				east_ops.append({"center": p.z, "span": w["span"]})
 
-	var walls: Array[Rect2] = []
-	walls.append_array(build_wall_segments_for_edge(true, y0, x0 - half_t, x1 + half_t, north_ops))
-	walls.append_array(build_wall_segments_for_edge(true, y1, x0 - half_t, x1 + half_t, south_ops))
-	walls.append_array(build_wall_segments_for_edge(false, x0, y0 + half_t, y1 - half_t, west_ops))
-	walls.append_array(build_wall_segments_for_edge(false, x1, y0 + half_t, y1 - half_t, east_ops))
+	var walls: Array[Dictionary] = []
+	# North, West, East full height; South cutaway so 3/4 overhead camera always sees clearly!
+	walls.append_array(build_wall_segments_for_edge(true, z0, x0 - half_t, x1 + half_t, north_ops, false))
+	walls.append_array(build_wall_segments_for_edge(true, z1, x0 - half_t, x1 + half_t, south_ops, true))
+	walls.append_array(build_wall_segments_for_edge(false, x0, z0 + half_t, z1 - half_t, west_ops, false))
+	walls.append_array(build_wall_segments_for_edge(false, x1, z0 + half_t, z1 - half_t, east_ops, false))
 	return walls
 
 
 static func _build_stage_1() -> Dictionary:
-	# Living Room Blitz: 1 big bright room, 4 windows (south bay window), 12 objects, 65s
-	var house_rect := Rect2(88, 72, 304, 184)
-	var world_rect := Rect2(0, 0, 480, 328)
+	# Living Room Blitz: DOUBLED TIMER (65s -> 130s = 2:10!)
+	# House center around (0, 0), 13m x 8m
+	var house_rect := Rect2(-6.5, -4.0, 13.0, 8.0)
+	var world_rect := Rect2(-12.0, -9.0, 24.0, 19.0)
 	var windows: Array = [
-		{"side": "north", "pos": Vector2(240, 72), "span": 48.0},
-		{"side": "west", "pos": Vector2(88, 164), "span": 48.0},
-		{"side": "east", "pos": Vector2(392, 164), "span": 48.0},
-		{"side": "south", "pos": Vector2(240, 256), "span": 72.0}, # Wide bay window!
+		{"side": "north", "pos": Vector3(0.0, 0.0, -4.0), "span": 2.2},
+		{"side": "west", "pos": Vector3(-6.5, 0.0, 0.0), "span": 2.2},
+		{"side": "east", "pos": Vector3(6.5, 0.0, 0.0), "span": 2.2},
+		{"side": "south", "pos": Vector3(0.0, 0.0, 4.0), "span": 3.2}, # Wide bay window!
 	]
-	var walls: Array[Rect2] = _make_exterior_walls(house_rect, windows)
+	var walls: Array[Dictionary] = _make_exterior_walls(house_rect, windows)
 
 	return {
 		"index": 0,
 		"title": "The Living Room Blitz",
-		"subtitle": "Warm-up! Kick everything out before Mom parks!",
-		"time_limit": 65.0,
+		"subtitle": "Doubled time! Call Mom on the phone before she leaves Grandma's!",
+		"time_limit": 130.0,
 		"world_rect": world_rect,
 		"house_rect": house_rect,
-		"driveway_rect": Rect2(312, 264, 96, 64),
+		"driveway_rect": Rect2(2.6, 4.3, 4.4, 5.2),
 		"rooms": [
-			{"rect": Rect2(96, 80, 288, 168), "floor": "res://assets/sprites/environment/floor_wood.png"},
+			{"rect": Rect2(-6.18, -3.68, 12.36, 7.36), "floor": "res://assets/textures/wood_planks.png"},
 		],
 		"rugs": [
-			{"pos": Vector2(240, 164), "tex": "res://assets/sprites/environment/rug_living.png"},
+			{"pos": Vector3(0.0, 0.015, 0.0), "size": Vector2(4.6, 3.2), "tex": "res://assets/textures/rug_64.png"},
 		],
 		"bushes": [
-			Vector2(54, 72), Vector2(428, 74), Vector2(54, 248), Vector2(428, 232),
+			Vector3(-8.2, 0.0, -3.4), Vector3(8.2, 0.0, -3.2), Vector3(-8.0, 0.0, 3.5), Vector3(8.2, 0.0, 2.8),
 		],
 		"walls": walls,
 		"windows": windows,
-		"player_spawn": Vector2(160, 164),
+		"phone_pos": Vector3(-5.1, 0.0, -2.7),
+		"player_spawn": Vector3(-3.0, 0.0, 0.0),
 		"objects": [
-			{"type": "coffee_table", "pos": Vector2(242, 164)},
-			{"type": "lamp_table", "pos": Vector2(138, 114)},
-			{"type": "tv_crt", "pos": Vector2(342, 116)},
-			{"type": "soccer_ball", "pos": Vector2(198, 206)},
-			{"type": "basketball", "pos": Vector2(292, 208)},
-			{"type": "beach_ball", "pos": Vector2(246, 112)},
-			{"type": "teddy_bear", "pos": Vector2(142, 212)},
-			{"type": "toy_robot", "pos": Vector2(338, 206)},
-			{"type": "toy_truck", "pos": Vector2(204, 126)},
-			{"type": "skateboard", "pos": Vector2(288, 128)},
-			{"type": "cat", "pos": Vector2(240, 224)},
-			{"type": "hamster_ball", "pos": Vector2(182, 164)},
+			{"type": "coffee_table", "pos": Vector3(0.0, 0.0, 0.0)},
+			{"type": "lamp_table", "pos": Vector3(-3.8, 0.0, -2.2)},
+			{"type": "tv_crt", "pos": Vector3(4.3, 0.0, -2.2)},
+			{"type": "soccer_ball", "pos": Vector3(-1.8, 0.0, 1.8)},
+			{"type": "basketball", "pos": Vector3(2.2, 0.0, 1.9)},
+			{"type": "beach_ball", "pos": Vector3(0.2, 0.0, -2.1)},
+			{"type": "teddy_bear", "pos": Vector3(-4.2, 0.0, 2.1)},
+			{"type": "toy_robot", "pos": Vector3(4.2, 0.0, 1.8)},
+			{"type": "toy_truck", "pos": Vector3(-1.7, 0.0, -1.6)},
+			{"type": "skateboard", "pos": Vector3(2.1, 0.0, -1.5)},
+			{"type": "cat", "pos": Vector3(0.0, 0.0, 2.3)},
+			{"type": "hamster_ball", "pos": Vector3(-2.3, 0.0, 0.3)},
 		],
 	}
 
 
 static func _build_stage_2() -> Dictionary:
-	# Playroom & Kitchen Chaos: 2 rooms with wide center doorway, 6 windows, 20 objects, 85s
-	var house_rect := Rect2(72, 72, 384, 216)
-	var world_rect := Rect2(0, 0, 528, 360)
+	# Playroom & Kitchen Chaos: DOUBLED TIMER (85s -> 170s = 2:50!)
+	var house_rect := Rect2(-8.0, -4.5, 16.0, 9.0)
+	var world_rect := Rect2(-13.5, -9.5, 27.0, 20.0)
 	var windows: Array = [
-		{"side": "north", "pos": Vector2(168, 72), "span": 48.0},
-		{"side": "north", "pos": Vector2(360, 72), "span": 48.0},
-		{"side": "west", "pos": Vector2(72, 180), "span": 48.0},
-		{"side": "east", "pos": Vector2(456, 180), "span": 48.0},
-		{"side": "south", "pos": Vector2(168, 288), "span": 48.0},
-		{"side": "south", "pos": Vector2(360, 288), "span": 48.0},
+		{"side": "north", "pos": Vector3(-4.0, 0.0, -4.5), "span": 2.2},
+		{"side": "north", "pos": Vector3(4.0, 0.0, -4.5), "span": 2.2},
+		{"side": "west", "pos": Vector3(-8.0, 0.0, 0.0), "span": 2.2},
+		{"side": "east", "pos": Vector3(8.0, 0.0, 0.0), "span": 2.2},
+		{"side": "south", "pos": Vector3(-4.0, 0.0, 4.5), "span": 2.2},
+		{"side": "south", "pos": Vector3(4.0, 0.0, 4.5), "span": 2.2},
 	]
-	var walls: Array[Rect2] = _make_exterior_walls(house_rect, windows)
-	# Interior wall dividing Playroom (west) and Kitchen (east) with generous 64px doorway
-	walls.append_array(build_wall_segments_for_edge(false, 264.0, 80.0, 280.0, [
-		{"center": 180.0, "span": 64.0},
-	]))
+	var walls: Array[Dictionary] = _make_exterior_walls(house_rect, windows)
+	# Interior divider at x=0 with wide 2.8m center doorway
+	walls.append_array(build_wall_segments_for_edge(false, 0.0, -4.18, 4.18, [
+		{"center": 0.0, "span": 2.8},
+	], true))
 
 	return {
 		"index": 1,
 		"title": "Playroom & Kitchen Chaos",
-		"subtitle": "Two rooms, six windows, and way too many toys!",
-		"time_limit": 85.0,
+		"subtitle": "Two rooms, six windows, and secret kittens!",
+		"time_limit": 170.0,
 		"world_rect": world_rect,
 		"house_rect": house_rect,
-		"driveway_rect": Rect2(360, 296, 108, 64),
+		"driveway_rect": Rect2(3.6, 4.8, 4.8, 5.2),
 		"rooms": [
-			{"rect": Rect2(80, 80, 176, 200), "floor": "res://assets/sprites/environment/floor_carpet_play.png"},
-			{"rect": Rect2(272, 80, 176, 200), "floor": "res://assets/sprites/environment/floor_kitchen.png"},
+			{"rect": Rect2(-7.68, -4.18, 7.36, 8.36), "floor": "res://assets/textures/carpet_play.png"},
+			{"rect": Rect2(0.32, -4.18, 7.36, 8.36), "floor": "res://assets/textures/kitchen_tile.png"},
 		],
 		"rugs": [],
 		"bushes": [
-			Vector2(38, 86), Vector2(490, 86), Vector2(42, 274), Vector2(490, 250), Vector2(264, 38),
+			Vector3(-9.6, 0.0, -3.5), Vector3(9.6, 0.0, -3.5), Vector3(-9.5, 0.0, 3.8),
+			Vector3(9.6, 0.0, 3.0), Vector3(0.0, 0.0, -6.2),
 		],
 		"walls": walls,
 		"windows": windows,
-		"player_spawn": Vector2(226, 180),
+		"phone_pos": Vector3(-6.4, 0.0, -3.1),
+		"player_spawn": Vector3(-1.8, 0.0, 0.0),
 		"objects": [
-			# Playroom (x: 108..236, y: 108..252)
-			{"type": "coffee_table", "pos": Vector2(158, 176)},
-			{"type": "tv_crt", "pos": Vector2(118, 122)},
-			{"type": "soccer_ball", "pos": Vector2(198, 128)},
-			{"type": "basketball", "pos": Vector2(142, 232)},
-			{"type": "beach_ball", "pos": Vector2(216, 236)},
-			{"type": "teddy_bear", "pos": Vector2(116, 214)},
-			{"type": "toy_robot", "pos": Vector2(222, 118)},
-			{"type": "toy_truck", "pos": Vector2(174, 240)},
-			{"type": "skateboard", "pos": Vector2(154, 126)},
-			{"type": "bunny", "pos": Vector2(124, 168)},
-			{"type": "hamster_ball", "pos": Vector2(204, 152)},
-			# Kitchen (x: 298..428, y: 108..252)
-			{"type": "dining_table", "pos": Vector2(362, 180)},
-			{"type": "lamp_table", "pos": Vector2(416, 122)},
-			{"type": "lamp_table", "pos": Vector2(314, 124)},
-			{"type": "soccer_ball", "pos": Vector2(320, 232)},
-			{"type": "toy_truck", "pos": Vector2(408, 236)},
-			{"type": "toy_robot", "pos": Vector2(364, 126)},
-			{"type": "skateboard", "pos": Vector2(364, 242)},
-			{"type": "cat", "pos": Vector2(310, 180)},
-			{"type": "corgi", "pos": Vector2(418, 180)},
+			# Playroom (x: -7.2..-0.8, z: -3.6..3.6)
+			{"type": "coffee_table", "pos": Vector3(-4.2, 0.0, 0.0)},
+			{"type": "tv_crt", "pos": Vector3(-6.2, 0.0, -1.6)},
+			{"type": "soccer_ball", "pos": Vector3(-2.6, 0.0, -2.4)},
+			{"type": "basketball", "pos": Vector3(-5.0, 0.0, 2.3)},
+			{"type": "beach_ball", "pos": Vector3(-1.9, 0.0, 2.4)},
+			{"type": "teddy_bear", "pos": Vector3(-6.2, 0.0, 1.5)},
+			{"type": "toy_robot", "pos": Vector3(-1.8, 0.0, -2.8)},
+			{"type": "toy_truck", "pos": Vector3(-3.8, 0.0, 2.7)},
+			{"type": "skateboard", "pos": Vector3(-4.6, 0.0, -2.3)},
+			{"type": "bunny", "pos": Vector3(-5.8, 0.0, 0.0)},
+			{"type": "hamster_ball", "pos": Vector3(-2.8, 0.0, -1.0)},
+			# Kitchen (x: 0.8..7.2, z: -3.6..3.6)
+			{"type": "dining_table", "pos": Vector3(4.0, 0.0, 0.0)},
+			{"type": "lamp_table", "pos": Vector3(6.4, 0.0, -2.6)},
+			{"type": "lamp_table", "pos": Vector3(1.8, 0.0, -2.5)},
+			{"type": "soccer_ball", "pos": Vector3(2.2, 0.0, 2.4)},
+			{"type": "toy_truck", "pos": Vector3(6.1, 0.0, 2.5)},
+			{"type": "toy_robot", "pos": Vector3(4.1, 0.0, -2.4)},
+			{"type": "skateboard", "pos": Vector3(4.1, 0.0, 2.7)},
+			{"type": "cat", "pos": Vector3(1.9, 0.0, 0.0)},
+			{"type": "corgi", "pos": Vector3(6.4, 0.0, 0.0)},
 		],
 	}
 
 
 static func _build_stage_3() -> Dictionary:
-	# Full House Mega-Clean: 4 rooms + wide cross doorways, 9 windows, 30 objects, 110s
-	var house_rect := Rect2(72, 72, 432, 288)
-	var world_rect := Rect2(0, 0, 576, 432)
+	# Full House Mega-Clean: DOUBLED TIMER (110s -> 220s = 3:40!)
+	var house_rect := Rect2(-9.0, -6.0, 18.0, 12.0)
+	var world_rect := Rect2(-14.5, -11.0, 29.0, 23.0)
 	var windows: Array = [
-		{"side": "north", "pos": Vector2(168, 72), "span": 48.0},
-		{"side": "north", "pos": Vector2(288, 72), "span": 48.0},
-		{"side": "north", "pos": Vector2(416, 72), "span": 48.0},
-		{"side": "west", "pos": Vector2(72, 148), "span": 48.0},
-		{"side": "west", "pos": Vector2(72, 284), "span": 48.0},
-		{"side": "east", "pos": Vector2(504, 148), "span": 48.0},
-		{"side": "east", "pos": Vector2(504, 284), "span": 48.0},
-		{"side": "south", "pos": Vector2(180, 360), "span": 48.0},
-		{"side": "south", "pos": Vector2(396, 360), "span": 72.0}, # Living room bay window
+		{"side": "north", "pos": Vector3(-4.8, 0.0, -6.0), "span": 2.2},
+		{"side": "north", "pos": Vector3(0.0, 0.0, -6.0), "span": 2.2},
+		{"side": "north", "pos": Vector3(4.8, 0.0, -6.0), "span": 2.2},
+		{"side": "west", "pos": Vector3(-9.0, 0.0, -3.0), "span": 2.2},
+		{"side": "west", "pos": Vector3(-9.0, 0.0, 3.0), "span": 2.2},
+		{"side": "east", "pos": Vector3(9.0, 0.0, -3.0), "span": 2.2},
+		{"side": "east", "pos": Vector3(9.0, 0.0, 3.0), "span": 2.2},
+		{"side": "south", "pos": Vector3(-4.5, 0.0, 6.0), "span": 2.2},
+		{"side": "south", "pos": Vector3(4.5, 0.0, 6.0), "span": 3.2}, # Living room bay window
 	]
-	var walls: Array[Rect2] = _make_exterior_walls(house_rect, windows)
+	var walls: Array[Dictionary] = _make_exterior_walls(house_rect, windows)
 
-	# Interior vertical divider (x=288) with north & south doorways (span 60px)
-	walls.append_array(build_wall_segments_for_edge(false, 288.0, 108.0, 352.0, [
-		{"center": 156.0, "span": 60.0},
-		{"center": 284.0, "span": 60.0},
-	]))
-	# Interior horizontal divider (y=216) with west & east doorways (span 64px)
-	walls.append_array(build_wall_segments_for_edge(true, 216.0, 80.0, 496.0, [
-		{"center": 180.0, "span": 64.0},
-		{"center": 396.0, "span": 64.0},
-	]))
+	# Interior vertical divider (x=0) with north & south doorways (2.6m)
+	walls.append_array(build_wall_segments_for_edge(false, 0.0, -4.4, 5.68, [
+		{"center": -2.5, "span": 2.6},
+		{"center": 2.8, "span": 2.6},
+	], true))
+	# Interior horizontal divider (z=0) cutaway with west & east doorways (2.8m)
+	walls.append_array(build_wall_segments_for_edge(true, 0.0, -8.68, 8.68, [
+		{"center": -4.5, "span": 2.8},
+		{"center": 4.5, "span": 2.8},
+	], true))
 
 	return {
 		"index": 2,
 		"title": "Full House Mega-Clean!",
-		"subtitle": "Four rooms, four pets, and Mom is around the corner!",
-		"time_limit": 110.0,
+		"subtitle": "Four rooms, four pets, golden carts, and Mom is almost home!",
+		"time_limit": 220.0,
 		"world_rect": world_rect,
 		"house_rect": house_rect,
-		"driveway_rect": Rect2(404, 368, 120, 64),
+		"driveway_rect": Rect2(4.2, 6.3, 5.0, 5.2),
 		"rooms": [
-			{"rect": Rect2(80, 80, 200, 128), "floor": "res://assets/sprites/environment/floor_carpet_bed.png"},
-			{"rect": Rect2(296, 80, 200, 128), "floor": "res://assets/sprites/environment/floor_kitchen.png"},
-			{"rect": Rect2(80, 224, 200, 128), "floor": "res://assets/sprites/environment/floor_carpet_play.png"},
-			{"rect": Rect2(296, 224, 200, 128), "floor": "res://assets/sprites/environment/floor_wood.png"},
+			{"rect": Rect2(-8.68, -5.68, 8.36, 5.36), "floor": "res://assets/textures/carpet_bed.png"},
+			{"rect": Rect2(0.32, -5.68, 8.36, 5.36), "floor": "res://assets/textures/kitchen_tile.png"},
+			{"rect": Rect2(-8.68, 0.32, 8.36, 5.36), "floor": "res://assets/textures/carpet_play.png"},
+			{"rect": Rect2(0.32, 0.32, 8.36, 5.36), "floor": "res://assets/textures/wood_planks.png"},
 		],
 		"rugs": [
-			{"pos": Vector2(396, 288), "tex": "res://assets/sprites/environment/rug_living.png"},
+			{"pos": Vector3(4.5, 0.015, 3.0), "size": Vector2(4.2, 2.8), "tex": "res://assets/textures/rug_64.png"},
 		],
 		"bushes": [
-			Vector2(38, 76), Vector2(538, 78), Vector2(38, 216), Vector2(538, 216),
-			Vector2(40, 356), Vector2(538, 344), Vector2(228, 38), Vector2(356, 38),
+			Vector3(-10.6, 0.0, -5.5), Vector3(10.6, 0.0, -5.4), Vector3(-10.6, 0.0, 0.0),
+			Vector3(10.6, 0.0, 0.0), Vector3(-10.5, 0.0, 5.5), Vector3(10.6, 0.0, 4.8),
+			Vector3(-2.6, 0.0, -7.8), Vector3(2.6, 0.0, -7.8),
 		],
 		"walls": walls,
 		"windows": windows,
-		"player_spawn": Vector2(332, 260),
+		"phone_pos": Vector3(1.5, 0.0, 4.6),
+		"player_spawn": Vector3(2.2, 0.0, 2.4),
 		"objects": [
-			# NW Bedroom (x: 108..260, y: 108..188)
-			{"type": "lamp_table", "pos": Vector2(120, 114)},
-			{"type": "tv_crt", "pos": Vector2(236, 116)},
-			{"type": "teddy_bear", "pos": Vector2(168, 118)},
-			{"type": "soccer_ball", "pos": Vector2(142, 168)},
-			{"type": "skateboard", "pos": Vector2(204, 174)},
-			{"type": "bunny", "pos": Vector2(180, 148)},
-			{"type": "beach_ball", "pos": Vector2(248, 164)},
-			# NE Kitchen (x: 320..470, y: 108..188)
-			{"type": "dining_table", "pos": Vector2(396, 148)},
-			{"type": "lamp_table", "pos": Vector2(464, 116)},
-			{"type": "basketball", "pos": Vector2(334, 120)},
-			{"type": "toy_truck", "pos": Vector2(338, 176)},
-			{"type": "toy_robot", "pos": Vector2(458, 178)},
-			{"type": "hamster_ball", "pos": Vector2(396, 110)},
-			{"type": "soccer_ball", "pos": Vector2(452, 146)},
-			# SW Playroom (x: 108..260, y: 248..326)
-			{"type": "coffee_table", "pos": Vector2(180, 286)},
-			{"type": "teddy_bear", "pos": Vector2(120, 256)},
-			{"type": "toy_robot", "pos": Vector2(246, 258)},
-			{"type": "toy_truck", "pos": Vector2(124, 322)},
-			{"type": "basketball", "pos": Vector2(240, 322)},
-			{"type": "skateboard", "pos": Vector2(180, 248)},
-			{"type": "beach_ball", "pos": Vector2(178, 326)},
-			{"type": "corgi", "pos": Vector2(130, 286)},
-			# SE Living Room (x: 320..470, y: 248..326)
-			{"type": "coffee_table", "pos": Vector2(396, 288)},
-			{"type": "tv_crt", "pos": Vector2(462, 258)},
-			{"type": "lamp_table", "pos": Vector2(462, 320)},
-			{"type": "soccer_ball", "pos": Vector2(342, 318)},
-			{"type": "basketball", "pos": Vector2(396, 250)},
-			{"type": "toy_robot", "pos": Vector2(348, 286)},
-			{"type": "teddy_bear", "pos": Vector2(442, 288)},
-			{"type": "cat", "pos": Vector2(398, 324)},
+			# NW Bedroom
+			{"type": "lamp_table", "pos": Vector3(-7.0, 0.0, -4.2)},
+			{"type": "tv_crt", "pos": Vector3(-2.0, 0.0, -4.2)},
+			{"type": "teddy_bear", "pos": Vector3(-5.0, 0.0, -4.0)},
+			{"type": "soccer_ball", "pos": Vector3(-6.2, 0.0, -1.9)},
+			{"type": "skateboard", "pos": Vector3(-3.4, 0.0, -1.7)},
+			{"type": "bunny", "pos": Vector3(-4.5, 0.0, -2.9)},
+			{"type": "beach_ball", "pos": Vector3(-1.8, 0.0, -2.0)},
+			# NE Kitchen
+			{"type": "dining_table", "pos": Vector3(4.5, 0.0, -2.9)},
+			{"type": "lamp_table", "pos": Vector3(7.3, 0.0, -4.2)},
+			{"type": "basketball", "pos": Vector3(2.0, 0.0, -4.2)},
+			{"type": "toy_truck", "pos": Vector3(2.2, 0.0, -1.7)},
+			{"type": "toy_robot", "pos": Vector3(7.2, 0.0, -1.6)},
+			{"type": "hamster_ball", "pos": Vector3(4.6, 0.0, -4.5)},
+			{"type": "soccer_ball", "pos": Vector3(7.0, 0.0, -3.0)},
+			# SW Playroom
+			{"type": "coffee_table", "pos": Vector3(-4.5, 0.0, 3.0)},
+			{"type": "teddy_bear", "pos": Vector3(-7.2, 0.0, 1.7)},
+			{"type": "toy_robot", "pos": Vector3(-1.8, 0.0, 1.7)},
+			{"type": "toy_truck", "pos": Vector3(-7.0, 0.0, 4.4)},
+			{"type": "basketball", "pos": Vector3(-1.9, 0.0, 4.4)},
+			{"type": "skateboard", "pos": Vector3(-4.5, 0.0, 1.4)},
+			{"type": "beach_ball", "pos": Vector3(-4.5, 0.0, 4.6)},
+			{"type": "corgi", "pos": Vector3(-6.8, 0.0, 3.0)},
+			# SE Living Room
+			{"type": "coffee_table", "pos": Vector3(4.5, 0.0, 3.0)},
+			{"type": "tv_crt", "pos": Vector3(7.3, 0.0, 1.8)},
+			{"type": "lamp_table", "pos": Vector3(7.3, 0.0, 4.4)},
+			{"type": "soccer_ball", "pos": Vector3(2.6, 0.0, 4.2)},
+			{"type": "basketball", "pos": Vector3(4.5, 0.0, 1.4)},
+			{"type": "toy_robot", "pos": Vector3(2.6, 0.0, 3.1)},
+			{"type": "teddy_bear", "pos": Vector3(6.4, 0.0, 3.0)},
+			{"type": "cat", "pos": Vector3(4.5, 0.0, 4.5)},
 		],
 	}

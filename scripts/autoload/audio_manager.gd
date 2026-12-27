@@ -13,6 +13,12 @@ const AUDIO_FILES: Dictionary = {
 	"timer_tick": "res://assets/audio/sfx_timer_tick.wav",
 	"win": "res://assets/audio/sfx_win.wav",
 	"lose": "res://assets/audio/sfx_lose.wav",
+	"phone_ring": "res://assets/audio/sfx_phone_ring.wav",
+	"phone_busy": "res://assets/audio/sfx_phone_busy.wav",
+	"mcd_yes": "res://assets/audio/sfx_mcd_yes.wav",
+	"mcd_no": "res://assets/audio/sfx_mcd_no.wav",
+	"kitten_pop": "res://assets/audio/sfx_kitten_pop.wav",
+	"easter_egg": "res://assets/audio/sfx_easter_egg.wav",
 	"charge_loop": "res://assets/audio/sfx_charge_loop.wav",
 	"bgm_house_blitz": "res://assets/audio/bgm_house_blitz.wav",
 }

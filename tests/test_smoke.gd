@@ -17,143 +17,216 @@ func _assert_true(cond: bool, msg: String) -> void:
 
 
 func _run_all_tests() -> void:
-	print("=== Crazy Leg Headless Smoke Tests ===")
+	print("=== Crazy Leg 64 (Low-Poly 3D) Headless Smoke Tests ===")
 	await _wait_frames(2)
 
-	# 1. Main scene / TitleScreen loads cleanly
+	# 1. Main scene / 3D TitleScreen loads cleanly
 	var main_packed: PackedScene = load("res://scenes/main.tscn")
 	_assert_true(main_packed != null, "Main scene resource loads")
 	var main_node: Node = main_packed.instantiate()
 	root.add_child(main_node)
 	await _wait_frames(4)
-	_assert_true(main_node.get_child_count() >= 1, "Main scene spawns TitleScreen view")
+	_assert_true(main_node.get_child_count() >= 1, "Main scene spawns 3D TitleScreen view")
 
-	# 2. Switch to HouseLevel and validate geometry for all 3 stages!
+	# 2. Validate 3D HouseLevel geometry & DOUBLED timers across all 3 stages
 	var house_packed: PackedScene = load("res://scenes/game/house_level.tscn")
-	_assert_true(house_packed != null, "HouseLevel scene loads")
+	_assert_true(house_packed != null, "3D HouseLevel scene loads")
 	var level: HouseLevel = house_packed.instantiate()
 	root.add_child(level)
 	main_node.queue_free()
 	await _wait_frames(4)
 
+	var expected_timers: Array[float] = [130.0, 170.0, 220.0]
 	for s_idx in range(LevelData.get_stage_count()):
 		level.load_stage(s_idx)
 		await _wait_frames(4)
 		var data: Dictionary = LevelData.get_stage(s_idx)
+		_assert_true(absf(float(data["time_limit"]) - expected_timers[s_idx]) < 0.01, "Stage %d doubled timer == %.0fs" % [s_idx + 1, expected_timers[s_idx]])
+
 		var walls: Array = data["walls"]
 		var wins: Array = data["windows"]
 		var rooms: Array = data["rooms"]
 		var house_rect: Rect2 = data["house_rect"]
 
-		# Verify ZERO wall segments overlap any window opening
+		# Zero wall–window overlaps on XZ plane
 		var wall_win_overlap: bool = false
-		for wr_var in walls:
-			var wr: Rect2 = wr_var
+		for wdef in walls:
+			var wr: Rect2 = wdef["rect"]
 			for w in wins:
-				var wpos: Vector2 = w["pos"]
+				var wpos: Vector3 = w["pos"]
 				var span: float = float(w["span"])
 				var gap_rect: Rect2
 				if str(w["side"]) == "north" or str(w["side"]) == "south":
-					gap_rect = Rect2(wpos.x - span * 0.5 + 0.5, wpos.y - 7.5, span - 1.0, 15.0)
+					gap_rect = Rect2(wpos.x - span * 0.5 + 0.03, wpos.z - 0.30, span - 0.06, 0.60)
 				else:
-					gap_rect = Rect2(wpos.x - 7.5, wpos.y - span * 0.5 + 0.5, 15.0, span - 1.0)
+					gap_rect = Rect2(wpos.x - 0.30, wpos.z - span * 0.5 + 0.03, 0.60, span - 0.06)
 				if wr.intersects(gap_rect):
 					wall_win_overlap = true
 					print("  OVERLAP wall=", wr, " win_gap=", gap_rect)
-		_assert_true(not wall_win_overlap, "Stage %d: zero wall-window overlaps" % [s_idx + 1])
+		_assert_true(not wall_win_overlap, "Stage %d: zero wall-window overlaps (3D XZ)" % [s_idx + 1])
 
-		# Verify player & every spawned object lie inside house_rect and don't overlap walls
-		var p_ok: bool = house_rect.grow(-8.0).has_point(level.player.position)
-		for wr_var in walls:
-			if (wr_var as Rect2).has_point(level.player.position):
+		# Player & Phone inside valid house bounds and clear of walls
+		var p2 := Vector2(level.player.position.x, level.player.position.z)
+		var p_ok: bool = house_rect.grow(-0.3).has_point(p2)
+		for wdef in walls:
+			if (wdef["rect"] as Rect2).has_point(p2):
 				p_ok = false
 		_assert_true(p_ok, "Stage %d: player spawn inside house and clear of walls" % [s_idx + 1])
 
+		_assert_true(level.phone != null, "Stage %d: PortablePhone3D spawned" % [s_idx + 1])
+		var ph2 := Vector2(level.phone.position.x, level.phone.position.z)
+		var ph_ok: bool = house_rect.grow(-0.3).has_point(ph2)
+		for wdef in walls:
+			if (wdef["rect"] as Rect2).has_point(ph2):
+				ph_ok = false
+		_assert_true(ph_ok, "Stage %d: PortablePhone3D inside house and clear of walls" % [s_idx + 1])
+
+		# All objects inside valid rooms and clear of walls
 		var objs_ok: bool = true
 		for obj in level.objects:
-			var pos: Vector2 = obj.position
+			var o2 := Vector2(obj.position.x, obj.position.z)
 			var in_room: bool = false
 			for rm in rooms:
-				if (rm["rect"] as Rect2).grow(2.0).has_point(pos):
+				if (rm["rect"] as Rect2).grow(0.1).has_point(o2):
 					in_room = true
 					break
 			if not in_room:
 				objs_ok = false
-				print("  BAD OBJ (not in room): ", obj.type_id, " at ", pos)
-			for wr_var in walls:
-				if (wr_var as Rect2).grow(1.0).has_point(pos):
+				print("  BAD OBJ (not in room): ", obj.type_id, " at ", o2)
+			for wdef in walls:
+				if (wdef["rect"] as Rect2).grow(0.02).has_point(o2):
 					objs_ok = false
-					print("  BAD OBJ (overlaps wall): ", obj.type_id, " at ", pos)
+					print("  BAD OBJ (overlaps wall): ", obj.type_id, " at ", o2)
 		_assert_true(objs_ok, "Stage %d: all %d objects inside valid rooms and clear of walls" % [s_idx + 1, level.objects.size()])
 
 	# 3. Functional gameplay tests on Stage 1
-	level.load_stage(0)
-	await _wait_frames(3)
 	var gs: Node = root.get_node("GameState")
 
-	# 3a. Quick tap kick launches a light ball!
-	var soccer: KickableObject = _find_obj_by_type(level, "soccer_ball")
-	_assert_true(soccer != null, "Stage 1 contains soccer_ball")
-	level.player.position = soccer.position - Vector2(18, 0)
-	await _wait_frames(2)
-	var tap_hits: int = level.player.perform_kick(0.0, Vector2.RIGHT)
-	_assert_true(tap_hits >= 1, "Tap kick strikes nearby soccer_ball")
-	_assert_true(soccer.vel_xy.length() > 100.0, "Tap kick launches soccer_ball > 100 px/s (got %.1f)" % soccer.vel_xy.length())
-
-	# 3b. Charged spring-kick launches heavy coffee_table into intact North Window!
+	# 3a. Quick tap kick launches 3D soccer_ball
 	level.load_stage(0)
 	await _wait_frames(3)
-	var table: KickableObject = _find_obj_by_type(level, "coffee_table")
-	var north_win: HouseWindow = _find_win_by_side(level, "north")
-	_assert_true(table != null and north_win != null, "Stage 1 has coffee_table and north window")
-	_assert_true(north_win.window_state == HouseWindow.WindowState.INTACT, "North window starts INTACT")
-	table.position = north_win.position + Vector2(0, 34)
-	level.player.position = table.position + Vector2(0, 20)
+	var soccer: KickableObject3D = _find_obj_by_type(level, "soccer_ball")
+	_assert_true(soccer != null, "Stage 1 contains 3D soccer_ball")
+	level.player.position = soccer.position - Vector3(0.95, 0, 0)
 	await _wait_frames(2)
-	var hits: int = level.player.perform_kick(1.0, Vector2.UP)
-	_assert_true(hits >= 1, "Charged spring-kick hits coffee_table")
+	var tap_hits: int = level.player.perform_kick(0.0, Vector3(1, 0, 0))
+	_assert_true(tap_hits >= 1, "Tap kick strikes nearby soccer_ball")
+	_assert_true(soccer.vel_xz.length() > 4.0, "Tap kick launches soccer_ball > 4.0 m/s (got %.2f)" % soccer.vel_xz.length())
+
+	# 3b. Charged spring-kick shatters intact 3D north window with heavy coffee_table!
+	level.load_stage(0)
+	await _wait_frames(3)
+	var table: KickableObject3D = _find_obj_by_type(level, "coffee_table")
+	var north_win: HouseWindow3D = _find_win_by_side(level, "north")
+	_assert_true(table != null and north_win != null, "Stage 1 has 3D coffee_table and north window")
+	_assert_true(north_win.window_state == HouseWindow3D.WindowState.INTACT, "North window starts INTACT")
+	table.position = north_win.position + Vector3(0, 0, 1.55)
+	level.player.position = table.position + Vector3(0, 0, 1.05)
+	await _wait_frames(2)
+	var thits: int = level.player.perform_kick(1.0, Vector3(0, 0, -1))
+	_assert_true(thits >= 1, "Charged spring-kick hits 3D coffee_table")
 	var saw_exiting: bool = false
-	for _i in range(85):
+	for _i in range(95):
 		await physics_frame
-		if table.state == KickableObject.State.EXITING:
+		if table.state == KickableObject3D.State.EXITING:
 			saw_exiting = true
-	_assert_true(north_win.window_state == HouseWindow.WindowState.BROKEN, "Coffee table shatters intact north window")
+	_assert_true(north_win.window_state == HouseWindow3D.WindowState.BROKEN, "Coffee table shatters intact 3D north window")
 	_assert_true(int(gs.get("windows_smashed")) >= 1, "GameState.windows_smashed incremented")
 	_assert_true(int(gs.get("objects_cleaned")) >= 1, "GameState.objects_cleaned incremented")
 	_assert_true(int(gs.get("score")) > 0, "GameState.score incremented")
-	_assert_true(saw_exiting or table.state == KickableObject.State.OUTSIDE, "Coffee table entered EXITING state")
-	_assert_true(table.state == KickableObject.State.OUTSIDE, "Coffee table landed OUTSIDE in yard")
+	_assert_true(saw_exiting or table.state == KickableObject3D.State.OUTSIDE, "Coffee table entered EXITING state")
+	_assert_true(table.state == KickableObject3D.State.OUTSIDE, "Coffee table landed OUTSIDE in 3D yard")
 
-	# 3c. Kicking a pet (cat) through a window deploys safety parachute!
-	var cat: KickableObject = _find_obj_by_type(level, "cat")
-	_assert_true(cat != null and cat.is_pet, "Stage 1 contains pet cat")
-	cat.position = north_win.position + Vector2(0, 30)
+	# 4. EASTER EGG: Portable Phone McDonald's (+60s YES, -30s NO, TOO LATE after 35s)
+	level.load_stage(0)
+	await _wait_frames(3)
+	var t_before_yes: float = float(gs.get("time_remaining"))
+	var res_yes: String = level.phone.try_call_mom(1)
+	var t_after_yes: float = float(gs.get("time_remaining"))
+	_assert_true(res_yes == "yes", "Phone call returns 'yes' when forced agree")
+	_assert_true((t_after_yes - t_before_yes) > 58.0, "McDonald's YES adds +60s (delta=%.2fs)" % (t_after_yes - t_before_yes))
+	_assert_true((gs.get("easter_eggs_found") as Array).has("mcdonalds"), "McDonald's Easter egg recorded")
+
+	level.load_stage(0)
+	await _wait_frames(3)
+	var t_before_no: float = float(gs.get("time_remaining"))
+	var res_no: String = level.phone.try_call_mom(0)
+	var t_after_no: float = float(gs.get("time_remaining"))
+	_assert_true(res_no == "no", "Phone call returns 'no' when forced refuse")
+	_assert_true((t_before_no - t_after_no) > 28.0, "McDonald's NO deducts -30s (delta=%.2fs)" % (t_after_no - t_before_no))
+
+	level.load_stage(0)
+	await _wait_frames(3)
+	gs.set("elapsed_time", 40.0)
+	var t_before_late: float = float(gs.get("time_remaining"))
+	var res_late: String = level.phone.try_call_mom(1)
+	var t_after_late: float = float(gs.get("time_remaining"))
+	_assert_true(res_late == "too_late", "Phone call returns 'too_late' after Mom leaves Grandma's (40s)")
+	_assert_true(absf(t_after_late - t_before_late) < 1.0, "Late phone call leaves timer unchanged")
+
+	# 5. EASTER EGG: Kick the cat -> kitten shoots out of its behind + parachutes!
+	level.load_stage(0)
+	await _wait_frames(3)
+	var cat: KickableObject3D = _find_obj_by_type(level, "cat")
+	north_win = _find_win_by_side(level, "north")
+	var initial_total: int = int(gs.get("objects_total"))
+	_assert_true(cat != null and cat.is_pet, "Stage 1 contains 3D pet cat")
+	cat.position = Vector3(0.0, 0.0, 0.5)
 	cat.was_kicked_timer = 0.0
-	cat.vel_xy = Vector2.ZERO
-	level.player.position = cat.position + Vector2(0, 18)
+	cat.vel_xz = Vector3.ZERO
+	level.player.position = cat.position + Vector3(0, 0, 1.0)
 	await _wait_frames(2)
-	level.player.perform_kick(0.85, Vector2.UP)
-	var saw_parachute: bool = false
-	for _i in range(180):
-		await physics_frame
-		if cat.state == KickableObject.State.EXITING and cat.parachute_sprite.visible:
-			saw_parachute = true
-		if cat.state == KickableObject.State.OUTSIDE:
-			break
-	_assert_true(saw_parachute, "Cat deploys safety parachute while EXITING through window")
-	_assert_true(cat.state == KickableObject.State.OUTSIDE, "Cat lands safely OUTSIDE on lawn")
+	var kick_dir := Vector3(0, 0, -1)
+	level.player.perform_kick(0.75, kick_dir)
+	await _wait_frames(2)
+	var kitten: KickableObject3D = _find_obj_by_type(level, "kitten")
+	_assert_true(kitten != null, "Kicking cat spawns a secret kitten!")
+	if kitten != null:
+		_assert_true(kitten.is_bonus_only, "Secret kitten is marked is_bonus_only")
+		_assert_true(int(gs.get("objects_total")) == initial_total, "Bonus kitten does NOT increase mandatory objects_total")
+		_assert_true(kitten.vel_xz.dot(-kick_dir) > 2.0, "Kitten launches backward out of cat's behind (dot=%.2f)" % kitten.vel_xz.dot(-kick_dir))
+		_assert_true((gs.get("easter_eggs_found") as Array).has("cat_kitten"), "Cat-butt kitten Easter egg recorded")
 
-	# 3d. Clearing all remaining objects emits stage_cleared and shows victory overlay!
+		# Now punt the kitten out a window and verify parachute deploys!
+		kitten.position = north_win.position + Vector3(0, 0, 1.3)
+		kitten.was_kicked_timer = 0.0
+		kitten.vel_xz = Vector3.ZERO
+		level.player.position = kitten.position + Vector3(0, 0, 0.9)
+		await _wait_frames(2)
+		level.player.perform_kick(0.85, Vector3(0, 0, -1))
+		var saw_chute: bool = false
+		for _i in range(200):
+			await physics_frame
+			if kitten.state == KickableObject3D.State.EXITING and kitten.parachute_node.visible:
+				saw_chute = true
+			if kitten.state == KickableObject3D.State.OUTSIDE:
+				break
+		_assert_true(saw_chute, "Bonus kitten deploys 3D safety parachute while EXITING")
+		_assert_true(kitten.state == KickableObject3D.State.OUTSIDE, "Bonus kitten lands safely OUTSIDE on lawn")
+
+	# 6. EASTER EGG: CRT TV channel surf & Golden 64-Bit Cart
+	level.load_stage(0)
+	await _wait_frames(3)
+	north_win = _find_win_by_side(level, "north")
+	var tv: KickableObject3D = _find_obj_by_type(level, "tv_crt")
+	_assert_true(tv != null, "Stage 1 contains 3D tv_crt")
+	var ch_before: int = tv.tv_channel
+	tv.receive_kick(Vector3.LEFT, 16.0, true)
+	await _wait_frames(2)
+	_assert_true(tv.tv_channel != ch_before, "Kicking CRT TV cycles channel (%d -> %d)" % [ch_before, tv.tv_channel])
+	_assert_true((gs.get("easter_eggs_found") as Array).has("golden_cart"), "Golden 64-Bit Cart Easter egg recorded")
+
+	# 7. Clearing all mandatory objects triggers Victory overlay
 	var cleared_flag := [false]
 	gs.connect("stage_cleared", func(_summary): cleared_flag[0] = true)
 	for obj in level.objects:
-		if obj.state == KickableObject.State.INSIDE:
+		if obj.state == KickableObject3D.State.INSIDE and not obj.is_bonus_only:
 			obj.launch_through_window(north_win.position, north_win.outward_normal)
 	await _wait_frames(3)
-	_assert_true(cleared_flag[0], "Clearing all objects emits GameState.stage_cleared")
+	_assert_true(cleared_flag[0], "Clearing all mandatory objects emits GameState.stage_cleared")
 	_assert_true(level.overlay.visible and level.overlay.title_label.text.contains("CLEAR"), "Victory overlay shown on clear")
 
-	# 3e. Expiring Mom timer emits stage_failed and shows Mom Caught You overlay!
+	# 8. Timer expiration triggers Mom Caught You overlay
 	level.load_stage(0)
 	await _wait_frames(3)
 	var failed_flag := [false]
@@ -163,7 +236,7 @@ func _run_all_tests() -> void:
 	_assert_true(failed_flag[0], "Timer expiration emits GameState.stage_failed")
 	_assert_true(level.overlay.visible and level.overlay.title_label.text.contains("MOM"), "Mom Caught You overlay shown on timeout")
 
-	print("=== Tests finished with %d failure(s) ===" % _failures)
+	print("=== Crazy Leg 64 tests finished with %d failure(s) ===" % _failures)
 	quit(0 if _failures == 0 else 1)
 
 
@@ -172,14 +245,14 @@ func _wait_frames(n: int) -> void:
 		await process_frame
 
 
-func _find_obj_by_type(level: HouseLevel, t: String) -> KickableObject:
+func _find_obj_by_type(level: HouseLevel, t: String) -> KickableObject3D:
 	for obj in level.objects:
 		if obj.type_id == t:
 			return obj
 	return null
 
 
-func _find_win_by_side(level: HouseLevel, s: String) -> HouseWindow:
+func _find_win_by_side(level: HouseLevel, s: String) -> HouseWindow3D:
 	for w in level.windows:
 		if w.side == s:
 			return w

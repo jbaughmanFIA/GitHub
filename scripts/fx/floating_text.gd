@@ -1,26 +1,26 @@
-class_name FloatingText
-extends Node2D
+class_name FloatingText3D
+extends Node3D
 
-var _label: Label
+var _label: Label3D
 var _life: float = 0.0
-var _duration: float = 0.9
-var _vel: Vector2 = Vector2(0.0, -34.0)
+var _duration: float = 1.05
+var _vel_y: float = 2.4
 
 
-func setup(text: String, color: Color = Color(1.0, 0.92, 0.3), font_size: int = 11, duration: float = 0.9) -> void:
+func setup(text: String, color: Color = Color(1.0, 0.92, 0.3), font_size: int = 44, duration: float = 1.05) -> void:
 	_duration = duration
-	z_index = 40
-	_label = Label.new()
+	_label = Label3D.new()
 	_label.text = text
-	_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_label.add_theme_font_size_override("font_size", font_size)
-	_label.add_theme_color_override("font_color", color)
-	_label.add_theme_color_override("font_outline_color", Color(0.11, 0.08, 0.19, 1.0))
-	_label.add_theme_constant_override("outline_size", 3)
-	_label.position = Vector2(-60, -10)
-	_label.custom_minimum_size = Vector2(120, 20)
+	_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	_label.no_depth_test = true
+	_label.font_size = font_size
+	_label.pixel_size = 0.0085
+	_label.modulate = color
+	_label.outline_modulate = Color(0.09, 0.06, 0.16, 1.0)
+	_label.outline_size = 12
+	_label.render_priority = 20
 	add_child(_label)
-	scale = Vector2(0.6, 0.6)
+	scale = Vector3.ONE * 0.55
 
 
 func _process(delta: float) -> void:
@@ -29,8 +29,10 @@ func _process(delta: float) -> void:
 		queue_free()
 		return
 	var t: float = _life / _duration
-	position += _vel * delta
-	_vel.y *= pow(0.28, delta)
-	var pop: float = 1.0 + 0.35 * maxf(0.0, 1.0 - t * 5.0)
-	scale = Vector2(pop, pop)
-	modulate.a = clampf(1.0 - maxf(0.0, (t - 0.55) / 0.45), 0.0, 1.0)
+	position.y += _vel_y * delta
+	_vel_y *= pow(0.28, delta)
+	var pop: float = 1.0 + 0.35 * maxf(0.0, 1.0 - t * 4.5)
+	scale = Vector3.ONE * pop
+	var alpha: float = clampf(1.0 - maxf(0.0, (t - 0.55) / 0.45), 0.0, 1.0)
+	_label.modulate.a = alpha
+	_label.outline_modulate.a = alpha

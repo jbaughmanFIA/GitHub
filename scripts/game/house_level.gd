@@ -1,39 +1,38 @@
 class_name HouseLevel
-extends Node2D
+extends Node3D
 
 signal return_to_title_requested
-
-const TEX_GRASS: Texture2D = preload("res://assets/sprites/environment/grass_yard.png")
-const TEX_DRIVEWAY: Texture2D = preload("res://assets/sprites/environment/driveway.png")
-const TEX_WALL: Texture2D = preload("res://assets/sprites/environment/wall_top.png")
-const TEX_WOOD: Texture2D = preload("res://assets/sprites/environment/floor_wood.png")
-const TEX_BUSH: Texture2D = preload("res://assets/sprites/environment/bush.png")
-const TEX_FENCE: Texture2D = preload("res://assets/sprites/environment/fence_h.png")
 
 const PLAYER_SCENE: PackedScene = preload("res://scenes/entities/player.tscn")
 const OBJECT_SCENE: PackedScene = preload("res://scenes/entities/kickable_object.tscn")
 const WINDOW_SCENE: PackedScene = preload("res://scenes/entities/house_window.tscn")
+const PHONE_SCENE: PackedScene = preload("res://scenes/entities/portable_phone.tscn")
 
-@onready var world_layer: Node2D = $WorldLayer
-@onready var entities_layer: Node2D = $EntitiesLayer
-@onready var fx_layer: Node2D = $FXLayer
-@onready var camera: Camera2D = $Camera2D
+const CAM_OFFSET := Vector3(0.0, 12.6, 11.2)
+const CAM_FOV: float = 42.0
+
+@onready var world_layer: Node3D = $WorldLayer
+@onready var entities_layer: Node3D = $EntitiesLayer
+@onready var fx_layer: Node3D = $FXLayer
+@onready var camera: Camera3D = $Camera3D
 @onready var hud: Control = $CanvasLayer/HUD
 @onready var overlay: Control = $CanvasLayer/ResultOverlay
 
 var stage_data: Dictionary = {}
-var player: Player
-var windows: Array[HouseWindow] = []
-var objects: Array[KickableObject] = []
+var player: Player3D
+var phone: PortablePhone3D
+var windows: Array[HouseWindow3D] = []
+var objects: Array[KickableObject3D] = []
 
 var _hitstop_timer: float = 0.0
 var _shake_trauma: float = 0.0
-var _shake_dir: Vector2 = Vector2.ZERO
-var _warned_25: bool = false
-var _warned_10: bool = false
+var _shake_dir: Vector3 = Vector3.ZERO
+var _warned_grandma_left: bool = false
+var _warned_40: bool = false
+var _warned_15: bool = false
 var _last_tick_sec: int = -1
-var _urgency_level: int = 0
-var _world_rect: Rect2 = Rect2(0, 0, 480, 328)
+var _world_rect: Rect2 = Rect2(-12, -9, 24, 19)
+var _spinning_carts: Array[Dictionary] = []
 
 
 func _ready() -> void:
@@ -41,6 +40,7 @@ func _ready() -> void:
 	overlay.next_stage_requested.connect(_on_next_stage)
 	overlay.retry_requested.connect(_on_retry)
 	overlay.title_requested.connect(_on_title)
+	camera.fov = CAM_FOV
 	load_stage(GameState.current_stage)
 
 
@@ -52,19 +52,19 @@ func load_stage(stage_idx: int) -> void:
 	_build_environment()
 	_build_walls()
 	_build_windows()
-	_spawn_player_and_objects()
+	_spawn_phone_player_and_objects()
 
 	_hitstop_timer = 0.0
 	_shake_trauma = 0.0
-	_warned_25 = false
-	_warned_10 = false
+	_warned_grandma_left = false
+	_warned_40 = false
+	_warned_15 = false
 	_last_tick_sec = -1
-	_urgency_level = 0
 
 	GameState.start_stage(stage_idx, objects.size(), float(stage_data["time_limit"]))
 	hud.set_stage_title(stage_idx, str(stage_data["title"]))
-	hud.update_timer(GameState.time_remaining, GameState.time_limit)
-	hud.show_mom_banner("MOM: Just left the store — CLEAN THE HOUSE!", 3.2)
+	hud.update_timer(GameState.time_remaining, GameState.time_limit, true)
+	hud.show_mom_banner("MOM: Visiting Grandma — call phone (E) for McDonald's!", 4.2)
 	overlay.hide_overlay()
 
 	_configure_camera()
@@ -82,95 +82,108 @@ func _clear_stage() -> void:
 		child.queue_free()
 	windows.clear()
 	objects.clear()
+	_spinning_carts.clear()
 	player = null
+	phone = null
 
 
-func _make_tiled_sprite(tex: Texture2D, rect: Rect2, z: int) -> Sprite2D:
-	var sp := Sprite2D.new()
-	sp.texture = tex
-	sp.texture_repeat = CanvasItem.TEXTURE_REPEAT_ENABLED
-	sp.region_enabled = true
-	sp.region_rect = Rect2(Vector2.ZERO, rect.size)
-	sp.centered = false
-	sp.position = rect.position
-	sp.z_index = z
-	return sp
+func _make_plane(rect: Rect2, y: float, tex_path: String, tile_scale: float = 2.0) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	var pm := PlaneMesh.new()
+	pm.size = rect.size
+	mi.mesh = pm
+	var uv_s := Vector3(maxf(1.0, rect.size.x / tile_scale), maxf(1.0, rect.size.y / tile_scale), 1.0)
+	mi.material_override = N64MeshFactory.make_mat(Color.WHITE, tex_path, 0.88, 0.0, Color.BLACK, false, uv_s)
+	mi.position = Vector3(rect.get_center().x, y, rect.get_center().y)
+	return mi
 
 
 func _build_environment() -> void:
-	# Lush grass yard covering whole world + small buffer for camera shake
-	var yard_rect := _world_rect.grow(40.0)
-	world_layer.add_child(_make_tiled_sprite(TEX_GRASS, yard_rect, -10))
+	# Vibrant N64 lawn grass
+	world_layer.add_child(_make_plane(_world_rect.grow(10.0), -0.04, "res://assets/textures/grass_64.png", 2.4))
 
-	# Concrete driveway leading out from house
+	# Concrete driveway leading out south from house
 	if stage_data.has("driveway_rect"):
-		world_layer.add_child(_make_tiled_sprite(TEX_DRIVEWAY, stage_data["driveway_rect"], -9))
+		world_layer.add_child(_make_plane(stage_data["driveway_rect"], -0.02, "res://assets/textures/driveway_64.png", 2.2))
 
 	# White picket fence along north yard border
-	var fence_rect := Rect2(8.0, 12.0, _world_rect.size.x - 16.0, 16.0)
-	world_layer.add_child(_make_tiled_sprite(TEX_FENCE, fence_rect, -6))
+	var fence_len: float = _world_rect.size.x - 1.5
+	var fence := N64MeshFactory.build_picket_fence(fence_len)
+	fence.position = Vector3(_world_rect.get_center().x, 0.0, _world_rect.position.y + 0.8)
+	world_layer.add_child(fence)
 
-	# Base hardwood fill across entire house footprint so doorway seams never show grass!
+	# Solid wood foundation floor across entire house footprint so doorway seams never show grass!
 	var hr: Rect2 = stage_data["house_rect"]
-	world_layer.add_child(_make_tiled_sprite(TEX_WOOD, hr.grow(-4.0), -5))
+	world_layer.add_child(_make_plane(hr.grow(-0.15), -0.005, "res://assets/textures/wood_planks.png", 2.2))
 
-	# Outer foundation drop shadow around house
-	var shadow := ColorRect.new()
-	shadow.position = hr.position + Vector2(6.0, 6.0)
-	shadow.size = hr.size
-	shadow.color = Color(0.06, 0.14, 0.06, 0.38)
-	shadow.z_index = -8
-	world_layer.add_child(shadow)
-
-	# Room floor textures
+	# Individual room textured floors
 	for room in stage_data["rooms"]:
-		var r_rect: Rect2 = room["rect"]
-		var tex_path: String = str(room["floor"])
-		if ResourceLoader.exists(tex_path):
-			world_layer.add_child(_make_tiled_sprite(load(tex_path), r_rect, -4))
+		world_layer.add_child(_make_plane(room["rect"], 0.004, str(room["floor"]), 2.2))
 
-	# Decorative rugs
+	# Cozy rugs
 	for rug in stage_data.get("rugs", []):
-		var r_tex_path: String = str(rug["tex"])
-		if ResourceLoader.exists(r_tex_path):
-			var rsp := Sprite2D.new()
-			rsp.texture = load(r_tex_path)
-			rsp.position = rug["pos"]
-			rsp.z_index = -2
-			world_layer.add_child(rsp)
+		var rmi := MeshInstance3D.new()
+		var rpm := PlaneMesh.new()
+		rpm.size = rug["size"]
+		rmi.mesh = rpm
+		rmi.material_override = N64MeshFactory.make_mat(Color.WHITE, str(rug["tex"]), 0.96)
+		rmi.position = rug["pos"]
+		world_layer.add_child(rmi)
 
-	# Yard shrubs
+	# Low-poly yard bushes
 	for bpos in stage_data.get("bushes", []):
-		var bush := Sprite2D.new()
-		bush.texture = TEX_BUSH
+		var bush := N64MeshFactory.build_bush()
 		bush.position = bpos
-		bush.z_index = 4
 		world_layer.add_child(bush)
 
 
 func _build_walls() -> void:
-	for rect_var in stage_data["walls"]:
-		var rect: Rect2 = rect_var
-		var body := StaticBody2D.new()
+	var mat_wall_tex := N64MeshFactory.make_mat(Color.WHITE, "res://assets/textures/wall_wallpaper.png", 0.88)
+	var mat_cap := N64MeshFactory.make_mat(Color(0.28, 0.24, 0.36), "", 0.85)
+
+	for wdef in stage_data["walls"]:
+		var rect: Rect2 = wdef["rect"]
+		var is_cutaway: bool = bool(wdef["cutaway"])
+		var h: float = LevelData.WALL_HEIGHT_CUTAWAY if is_cutaway else LevelData.WALL_HEIGHT_FULL
+
+		var body := StaticBody3D.new()
 		body.collision_layer = 1  # Layer 1: walls
 		body.collision_mask = 0
-		body.position = rect.get_center()
+		body.position = Vector3(rect.get_center().x, 0.0, rect.get_center().y)
 
-		var col := CollisionShape2D.new()
-		var shape := RectangleShape2D.new()
-		shape.size = rect.size
-		col.shape = shape
+		var col := CollisionShape3D.new()
+		var box_s := BoxShape3D.new()
+		# Physics wall always tall enough so bounced objects can't jump over cutaway walls!
+		box_s.size = Vector3(rect.size.x, LevelData.WALL_HEIGHT_FULL + 1.0, rect.size.y)
+		col.shape = box_s
+		col.position = Vector3(0.0, (LevelData.WALL_HEIGHT_FULL + 1.0) * 0.5, 0.0)
 		body.add_child(col)
 
-		var visual := _make_tiled_sprite(TEX_WALL, Rect2(-rect.size * 0.5, rect.size), 8)
-		body.add_child(visual)
+		var mi := MeshInstance3D.new()
+		var bm := BoxMesh.new()
+		bm.size = Vector3(rect.size.x, h, rect.size.y)
+		mi.mesh = bm
+		var wall_m: StandardMaterial3D = mat_wall_tex.duplicate()
+		wall_m.uv1_scale = Vector3(maxf(1.0, maxf(rect.size.x, rect.size.y) / 1.8), 1.0, 1.0)
+		mi.material_override = wall_m
+		mi.position = Vector3(0.0, h * 0.5, 0.0)
+		body.add_child(mi)
+
+		# Sleek dark N64 architectural cutaway top trim!
+		var cap := MeshInstance3D.new()
+		var cm := BoxMesh.new()
+		cm.size = Vector3(rect.size.x + 0.04, 0.10, rect.size.y + 0.04)
+		cap.mesh = cm
+		cap.material_override = mat_cap
+		cap.position = Vector3(0.0, h + 0.05, 0.0)
+		body.add_child(cap)
 
 		world_layer.add_child(body)
 
 
 func _build_windows() -> void:
 	for wdef in stage_data["windows"]:
-		var win: HouseWindow = WINDOW_SCENE.instantiate()
+		var win: HouseWindow3D = WINDOW_SCENE.instantiate()
 		win.position = wdef["pos"]
 		world_layer.add_child(win)
 		win.setup(str(wdef["side"]), float(wdef["span"]))
@@ -179,29 +192,38 @@ func _build_windows() -> void:
 		windows.append(win)
 
 
-func _spawn_player_and_objects() -> void:
+func _spawn_phone_player_and_objects() -> void:
+	if stage_data.has("phone_pos"):
+		phone = PHONE_SCENE.instantiate()
+		phone.position = stage_data["phone_pos"]
+		entities_layer.add_child(phone)
+		phone.call_resolved.connect(_on_phone_call_resolved)
+
 	player = PLAYER_SCENE.instantiate()
 	player.position = stage_data["player_spawn"]
 	entities_layer.add_child(player)
 	player.kicked.connect(_on_player_kicked)
 
 	for odef in stage_data["objects"]:
-		var obj: KickableObject = OBJECT_SCENE.instantiate()
+		var obj: KickableObject3D = OBJECT_SCENE.instantiate()
 		obj.position = odef["pos"]
 		entities_layer.add_child(obj)
-		obj.setup(str(odef["type"]))
-		obj.cleaned_through_window.connect(_on_object_cleaned)
-		obj.bowling_impact.connect(_on_bowling_impact)
+		obj.setup(str(odef["type"]), false)
+		_connect_object_signals(obj)
 		objects.append(obj)
 
 
+func _connect_object_signals(obj: KickableObject3D) -> void:
+	obj.cleaned_through_window.connect(_on_object_cleaned)
+	obj.bowling_impact.connect(_on_bowling_impact)
+	obj.kitten_launched.connect(_on_kitten_launched)
+	obj.golden_cart_popped.connect(_on_golden_cart_popped)
+
+
 func _configure_camera() -> void:
-	camera.limit_left = int(_world_rect.position.x) - 16
-	camera.limit_top = int(_world_rect.position.y) - 38
-	camera.limit_right = int(_world_rect.end.x) + 16
-	camera.limit_bottom = int(_world_rect.end.y) + 18
-	camera.position = player.position if player else _world_rect.get_center()
-	camera.reset_smoothing()
+	var focus: Vector3 = player.position if player else Vector3.ZERO
+	camera.position = focus + CAM_OFFSET
+	camera.look_at(focus + Vector3(0, 0.4, 0), Vector3.UP)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -223,7 +245,18 @@ func _toggle_pause() -> void:
 
 
 func _process(delta: float) -> void:
-	# Manual hitstop skips gameplay updates cleanly without mutating Engine.time_scale
+	# Animate popped spinning 3D Golden 64-Bit Cartridges!
+	for i in range(_spinning_carts.size() - 1, -1, -1):
+		var entry: Dictionary = _spinning_carts[i]
+		entry["life"] = float(entry["life"]) + delta
+		var cart: Node3D = entry["node"]
+		cart.position.y += delta * lerpf(2.8, 0.3, minf(1.0, float(entry["life"]) / 1.4))
+		cart.rotation.y += delta * 9.0
+		if float(entry["life"]) >= 1.8:
+			cart.queue_free()
+			_spinning_carts.remove_at(i)
+
+	# Manual hitstop cleanly freezes gameplay without touching Engine.time_scale
 	if _hitstop_timer > 0.0:
 		_hitstop_timer = maxf(0.0, _hitstop_timer - delta)
 		return
@@ -233,20 +266,24 @@ func _process(delta: float) -> void:
 	if not GameState.stage_active or GameState.paused:
 		return
 
+	GameState.elapsed_time += delta
 	GameState.time_remaining = maxf(0.0, GameState.time_remaining - delta)
-	hud.update_timer(GameState.time_remaining, GameState.time_limit)
+	hud.update_timer(GameState.time_remaining, GameState.time_limit, GameState.is_mom_at_grandmas())
 
-	# Mom urgency callouts & escalating tempo!
-	if GameState.time_remaining <= 25.0 and not _warned_25:
-		_warned_25 = true
-		_urgency_level = 1
+	# Notify when Mom finally leaves Grandma's house!
+	if not GameState.is_mom_at_grandmas() and not _warned_grandma_left and not GameState.grandma_left_early:
+		_warned_grandma_left = true
+		if not GameState.phone_used:
+			hud.show_mom_banner("MOM: Just left Grandma's house! On my way!", 3.2)
+
+	if GameState.time_remaining <= 40.0 and not _warned_40:
+		_warned_40 = true
 		AudioManager.set_bgm_urgency(1)
-		hud.show_mom_banner("MOM: Passing the park — almost home!", 3.0)
-	if GameState.time_remaining <= 10.0 and not _warned_10:
-		_warned_10 = true
-		_urgency_level = 2
+		hud.show_mom_banner("MOM: Passing the park — almost home!", 3.2)
+	if GameState.time_remaining <= 15.0 and not _warned_15:
+		_warned_15 = true
 		AudioManager.set_bgm_urgency(2)
-		hud.show_mom_banner("MOM: Turning onto our street!! HURRY!", 3.2)
+		hud.show_mom_banner("MOM: Turning onto our street!! HURRY!", 3.4)
 
 	if GameState.time_remaining <= 10.0 and GameState.time_remaining > 0.0:
 		var sec_i: int = int(ceil(GameState.time_remaining))
@@ -267,75 +304,138 @@ func trigger_time_up() -> void:
 	AudioManager.stop_charge_hum()
 	AudioManager.stop_bgm()
 	AudioManager.play_sfx("lose", 1.0, -2.0)
-	_add_shake(0.85, Vector2.DOWN)
+	_add_shake(0.85, Vector3(0, 0, 1))
 	overlay.show_failed(summary)
 
 
 func _update_camera(delta: float) -> void:
 	if player != null:
-		var target: Vector2 = player.position + player.aim_dir * 16.0
-		camera.position = camera.position.lerp(target, minf(1.0, delta * 7.5))
+		var look_target: Vector3 = player.position + player.aim_dir * 0.75
+		look_target.x = clampf(look_target.x, _world_rect.position.x + 5.0, _world_rect.end.x - 5.0)
+		look_target.z = clampf(look_target.z, _world_rect.position.y + 4.0, _world_rect.end.y - 4.0)
+		var desired_pos: Vector3 = look_target + CAM_OFFSET
+		camera.position = camera.position.lerp(desired_pos, minf(1.0, delta * 6.5))
+		camera.look_at(look_target + Vector3(0, 0.35, 0), Vector3.UP)
 	if _shake_trauma > 0.0:
 		_shake_trauma = maxf(0.0, _shake_trauma - delta * 2.8)
-		var amt: float = _shake_trauma * _shake_trauma * 8.0
-		camera.offset = Vector2(randf_range(-amt, amt), randf_range(-amt, amt)) + _shake_dir * (amt * 0.45)
+		var amt: float = _shake_trauma * _shake_trauma * 0.55
+		camera.h_offset = randf_range(-amt, amt) + _shake_dir.x * amt * 0.4
+		camera.v_offset = randf_range(-amt, amt)
 	else:
-		camera.offset = Vector2.ZERO
+		camera.h_offset = 0.0
+		camera.v_offset = 0.0
 
 
-func _add_shake(amount: float, dir: Vector2 = Vector2.ZERO) -> void:
+func _add_shake(amount: float, dir: Vector3 = Vector3.ZERO) -> void:
 	_shake_trauma = minf(1.0, _shake_trauma + amount)
 	if dir.length() > 0.01:
 		_shake_dir = dir.normalized()
 
 
-func _spawn_floating_text(pos: Vector2, text: String, col: Color, size: int = 11) -> void:
-	var ft := FloatingText.new()
+func _spawn_floating_text(pos: Vector3, text: String, col: Color, size: int = 44, duration: float = 1.05) -> void:
+	var ft := FloatingText3D.new()
 	ft.position = pos
-	ft.setup(text, col, size)
+	ft.setup(text, col, size, duration)
 	fx_layer.add_child(ft)
 
 
-func _on_player_kicked(is_charged: bool, _power: float, hit_count: int, aim_dir: Vector2) -> void:
+func _on_player_kicked(is_charged: bool, _power: float, hit_count: int, aim_dir: Vector3) -> void:
 	if is_charged and hit_count > 0:
-		_hitstop_timer = 0.045
+		_hitstop_timer = 0.042
 		_add_shake(0.5, aim_dir)
 	elif hit_count > 0:
 		_add_shake(0.22, aim_dir)
 
 
-func _on_bowling_impact(world_pos: Vector2, intensity: float) -> void:
+func _on_bowling_impact(world_pos: Vector3, intensity: float) -> void:
 	_add_shake(0.2 * intensity)
-	var dust := DustPuff.new()
+	var dust := DustPuff3D.new()
 	dust.position = world_pos
-	dust.setup(Vector2(0.0, -10.0), 0.65)
+	dust.setup(Vector3(0, 0.9, 0), 0.25)
 	fx_layer.add_child(dust)
 
 
-func _on_window_cracked(world_pos: Vector2) -> void:
+func _on_window_cracked(world_pos: Vector3) -> void:
 	_add_shake(0.28)
-	_spawn_floating_text(world_pos + Vector2(0, -14), "CRACK!", Color(0.75, 0.94, 1.0), 9)
+	_spawn_floating_text(world_pos + Vector3(0, 0.5, 0), "CRACK!", Color(0.75, 0.94, 1.0), 38)
 
 
-func _on_window_shattered(world_pos: Vector2) -> void:
+func _on_window_shattered(world_pos: Vector3) -> void:
 	_hitstop_timer = 0.04
 	_add_shake(0.68)
-	_spawn_floating_text(world_pos + Vector2(0, -18), "CRASH! +50", Color(0.72, 0.96, 1.0), 11)
+	_spawn_floating_text(world_pos + Vector3(0, 0.65, 0), "CRASH! +50", Color(0.72, 0.96, 1.0), 46)
 
 
-func _on_object_cleaned(obj: KickableObject, win_pos: Vector2) -> void:
-	var info: Dictionary = GameState.register_object_cleaned(obj.points, obj.is_pet)
-	var awarded: int = int(info["awarded"])
-	var combo: int = int(info["combo"])
-	if obj.is_pet:
-		_spawn_floating_text(win_pos + Vector2(0, -8), "SAFE! +%d" % awarded, Color(0.65, 1.0, 0.62), 11)
-	elif combo >= 2:
-		_spawn_floating_text(win_pos + Vector2(0, -8), "+%d x%d!" % [awarded, mini(combo, 5)], Color(1.0, 0.9, 0.25), 12)
+func _on_phone_call_resolved(outcome: String, _delta_sec: float, banner_msg: String, popup_text: String) -> void:
+	hud.show_mom_banner(banner_msg, 4.2)
+	if phone != null and popup_text != "":
+		var col: Color = Color(0.55, 1.0, 0.58) if outcome == "yes" else (Color(1.0, 0.36, 0.30) if outcome == "no" else Color(1.0, 0.8, 0.35))
+		_spawn_floating_text(phone.global_position + Vector3(0, 1.9, 0), popup_text, col, 48, 1.35)
+	if outcome == "no":
+		_add_shake(0.55)
+	elif outcome == "yes":
+		hud.update_timer(GameState.time_remaining, GameState.time_limit, GameState.is_mom_at_grandmas())
+
+
+func _on_kitten_launched(origin_pos: Vector3, launch_dir: Vector3) -> void:
+	var kitten: KickableObject3D = OBJECT_SCENE.instantiate()
+	kitten.position = origin_pos
+	entities_layer.add_child(kitten)
+	kitten.setup("kitten", true)  # Bonus only — does NOT block stage clear!
+	_connect_object_signals(kitten)
+
+	var flat_dir: Vector3 = Vector3(launch_dir.x, 0.0, launch_dir.z).normalized()
+	if flat_dir.length() < 0.05:
+		flat_dir = Vector3.BACK
+	kitten.vel_xz = flat_dir * 7.8
+	kitten.vel_y = 6.2
+	kitten.height_y = 0.35
+	kitten.was_kicked_timer = 2.0
+	kitten._update_collision_layers()
+	objects.append(kitten)
+
+	AudioManager.play_sfx("kitten_pop", randf_range(0.95, 1.12), -2.0)
+	_spawn_floating_text(origin_pos + Vector3(0, 1.2, 0), "MEW-POP! KITTEN!", Color(1.0, 0.78, 0.92), 48, 1.25)
+	GameState.register_easter_egg("cat_kitten", "Cat-Butt Kitten!")
+
+
+func _on_golden_cart_popped(world_pos: Vector3) -> void:
+	var cart := N64MeshFactory.build_golden_cart()
+	cart.position = world_pos
+	fx_layer.add_child(cart)
+	_spinning_carts.append({"node": cart, "life": 0.0})
+	GameState.add_bonus_score(500)
+	GameState.register_easter_egg("golden_cart", "Golden 64-Bit Cart!")
+	AudioManager.play_sfx("easter_egg", 1.0, -2.0)
+	_spawn_floating_text(world_pos + Vector3(0, 0.9, 0), "GOLDEN CART! +500", Color(1.0, 0.88, 0.22), 48, 1.45)
+	hud.show_mom_banner("SECRET: Found the Golden 64-Bit Cartridge! (+500!)", 3.5)
+
+
+func _on_object_cleaned(obj: KickableObject3D, win_pos: Vector3) -> void:
+	# EASTER EGG: Basketball long-shot (> 4.5m) or bank shot off wall!
+	if obj.type_id == "basketball" and (obj.kick_origin_pos.distance_to(win_pos) >= 4.5 or obj.bounced_wall_count >= 1):
+		GameState.add_bonus_score(300)
+		GameState.register_easter_egg("boomshakalaka", "Boomshakalaka Shot!")
+		AudioManager.play_sfx("easter_egg", 1.1, -3.0)
+		_spawn_floating_text(win_pos + Vector3(0, 1.2, 0), "BOOMSHAKALAKA! +300", Color(1.0, 0.62, 0.16), 50, 1.35)
+
+	var info: Dictionary
+	if obj.is_bonus_only:
+		info = GameState.register_bonus_cleaned(obj.points, obj.is_pet)
+		_spawn_floating_text(win_pos + Vector3(0, 0.45, 0), "BONUS KITTEN! +%d" % int(info["awarded"]), Color(1.0, 0.72, 0.95), 44)
 	else:
-		_spawn_floating_text(win_pos + Vector2(0, -8), "+%d" % awarded, Color(1.0, 0.95, 0.55), 10)
-	AudioManager.play_sfx("score_pop", 1.0 + minf(0.4, (combo - 1) * 0.08), -5.0)
+		info = GameState.register_object_cleaned(obj.points, obj.is_pet)
+		var awarded: int = int(info["awarded"])
+		var combo: int = int(info["combo"])
+		if obj.is_pet:
+			_spawn_floating_text(win_pos + Vector3(0, 0.45, 0), "SAFE! +%d" % awarded, Color(0.62, 1.0, 0.62), 44)
+		elif combo >= 2:
+			_spawn_floating_text(win_pos + Vector3(0, 0.45, 0), "+%d x%d!" % [awarded, mini(combo, 5)], Color(1.0, 0.9, 0.25), 46)
+		else:
+			_spawn_floating_text(win_pos + Vector3(0, 0.45, 0), "+%d" % awarded, Color(1.0, 0.95, 0.55), 42)
+		AudioManager.play_sfx("score_pop", 1.0 + minf(0.4, (combo - 1) * 0.08), -5.0)
 
-	# Check if all household objects have been launched out!
+	# Victory check ignores bonus-only kittens!
 	if GameState.objects_cleaned >= GameState.objects_total and GameState.stage_active:
 		var summary: Dictionary = GameState.finish_stage_clear()
 		if player:

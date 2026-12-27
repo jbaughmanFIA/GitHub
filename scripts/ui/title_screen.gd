@@ -3,22 +3,21 @@ extends Control
 signal start_stage_requested(stage_idx: int)
 
 @onready var logo: TextureRect = $CenterVBox/Logo
-@onready var demo_player: Sprite2D = $DemoStage/DemoPlayer
-@onready var demo_ball: Sprite2D = $DemoStage/DemoBall
-@onready var demo_win: Sprite2D = $DemoStage/DemoWindow
 @onready var play_btn: Button = $CenterVBox/PlayBtn
 @onready var stage_buttons: Array[Button] = [
 	$CenterVBox/StagesRow/Stage1Btn,
 	$CenterVBox/StagesRow/Stage2Btn,
 	$CenterVBox/StagesRow/Stage3Btn,
 ]
-
-const TEX_WIN_INTACT: Texture2D = preload("res://assets/sprites/environment/window_v_intact.png")
-const TEX_WIN_BROKEN: Texture2D = preload("res://assets/sprites/environment/window_v_broken.png")
+@onready var viewport_3d: SubViewport = $SubViewportContainer/SubViewport
 
 var _t: float = 0.0
 var _selected_stage: int = 0
 var _logo_base_y: float = 0.0
+var _demo_turntable: Node3D
+var _demo_spring: Node3D
+var _demo_coils: Node3D
+var _demo_ball: Node3D
 
 
 func _ready() -> void:
@@ -27,14 +26,19 @@ func _ready() -> void:
 		var idx: int = i
 		stage_buttons[i].pressed.connect(func(): _on_stage_selected(idx))
 	refresh_stage_labels()
+	_build_3d_diorama()
 
 
 func refresh_stage_labels() -> void:
-	var short_names: Array[String] = ["1: Living Room", "2: Play & Kitchen", "3: Full House"]
+	var labels: Array[String] = [
+		"1: Living Room (2:10)",
+		"2: Play & Kitchen (2:50)",
+		"3: Full House (3:40)",
+	]
 	for i in range(stage_buttons.size()):
 		var best_s: int = GameState.get_best_score(i)
 		var best_r: String = GameState.get_best_rank(i)
-		var txt: String = short_names[i]
+		var txt: String = labels[i]
 		if best_s > 0:
 			txt += "\n[%s] %d" % [best_r if best_r != "" else "C", best_s]
 		else:
@@ -49,30 +53,101 @@ func _on_stage_selected(idx: int) -> void:
 	start_stage_requested.emit(idx)
 
 
+func _build_3d_diorama() -> void:
+	if viewport_3d == null or DisplayServer.get_name() == "headless":
+		return
+	var stage := Node3D.new()
+	viewport_3d.add_child(stage)
+
+	var env := Environment.new()
+	var sky := Sky.new()
+	var sky_mat := ProceduralSkyMaterial.new()
+	sky_mat.sky_top_color = Color(0.24, 0.56, 0.94)
+	sky_mat.sky_horizon_color = Color(0.68, 0.86, 0.98)
+	sky_mat.ground_bottom_color = Color(0.28, 0.56, 0.24)
+	sky_mat.ground_horizon_color = Color(0.56, 0.82, 0.48)
+	sky.sky_material = sky_mat
+	env.background_mode = Environment.BG_SKY
+	env.sky = sky
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+	env.ambient_light_color = Color(0.88, 0.90, 0.96)
+	env.ambient_light_energy = 0.65
+	var we := WorldEnvironment.new()
+	we.environment = env
+	stage.add_child(we)
+
+	var sun := DirectionalLight3D.new()
+	sun.rotation = Vector3(-0.78, 0.55, 0.0)
+	sun.light_energy = 1.2
+	stage.add_child(sun)
+
+	var cam := Camera3D.new()
+	cam.position = Vector3(0.0, 3.2, 6.2)
+	cam.look_at(Vector3(0.0, 0.9, 0.0), Vector3.UP)
+	cam.fov = 40.0
+	cam.current = true
+	stage.add_child(cam)
+
+	_demo_turntable = Node3D.new()
+	stage.add_child(_demo_turntable)
+
+	# Floating N64 hardwood island slice!
+	var slab := MeshInstance3D.new()
+	var box := BoxMesh.new()
+	box.size = Vector3(6.8, 0.4, 4.6)
+	slab.mesh = box
+	slab.material_override = N64MeshFactory.make_mat(Color.WHITE, "res://assets/textures/wood_planks.png", 0.85, 0.0, Color.BLACK, false, Vector3(3, 2, 1))
+	slab.position = Vector3(0, -0.2, 0)
+	_demo_turntable.add_child(slab)
+
+	# Crazy Leg hero rig posing & kicking a 3D soccer ball!
+	var rig: Dictionary = N64MeshFactory.build_player_rig()
+	var hero: Node3D = rig["root"]
+	hero.position = Vector3(-1.3, 0, 0.3)
+	hero.rotation.y = PI * 0.48
+	_demo_turntable.add_child(hero)
+	_demo_spring = rig["spring_pivot"]
+	_demo_coils = rig["spring_coils"]
+
+	var ball_built: Dictionary = N64MeshFactory.build_object_mesh("soccer_ball")
+	_demo_ball = ball_built["root"]
+	_demo_ball.position = Vector3(0.1, 0, 0.3)
+	_demo_turntable.add_child(_demo_ball)
+
+	var cat_built: Dictionary = N64MeshFactory.build_object_mesh("cat")
+	var cat_n: Node3D = cat_built["root"]
+	cat_n.position = Vector3(1.5, 0, -0.9)
+	cat_n.rotation.y = -0.6
+	_demo_turntable.add_child(cat_n)
+
+	var tv_built: Dictionary = N64MeshFactory.build_object_mesh("tv_crt")
+	var tv_n: Node3D = tv_built["root"]
+	tv_n.position = Vector3(-1.8, 0, -1.2)
+	tv_n.rotation.y = 0.5
+	_demo_turntable.add_child(tv_n)
+
+
 func _process(delta: float) -> void:
 	_t += delta
-	# Gentle logo hover
 	if _logo_base_y == 0.0:
 		_logo_base_y = logo.position.y
-	logo.position.y = _logo_base_y + sin(_t * 3.0) * 2.5
+	logo.position.y = _logo_base_y + sin(_t * 2.8) * 3.0
 
-	# Looping slapstick title demo: windup -> kick -> ball blasts through window!
-	var cycle: float = fmod(_t, 2.8)
-	if cycle < 0.85:
-		demo_player.frame = 8 + clampi(int((cycle / 0.85) * 4.0), 0, 3)  # Charge
-		demo_ball.position = Vector2(394, 214)
-		demo_ball.rotation = 0.0
-		demo_ball.visible = true
-		demo_win.texture = TEX_WIN_INTACT
-	elif cycle < 1.15:
-		var k: float = (cycle - 0.85) / 0.30
-		demo_player.frame = 12 + clampi(int(k * 4.0), 0, 3)  # Kick!
-		demo_ball.position = Vector2(lerpf(394.0, 444.0, k), 214.0 - sin(k * PI) * 18.0)
-		demo_ball.rotation = k * 8.0
-		demo_win.texture = TEX_WIN_BROKEN if k > 0.55 else TEX_WIN_INTACT
-	else:
-		var rest: float = (cycle - 1.15) / 1.65
-		demo_player.frame = int(_t * 5.0) % 4
-		demo_ball.visible = rest < 0.25
-		demo_ball.position = Vector2(lerpf(444.0, 492.0, minf(1.0, rest * 4.0)), 212.0 - sin(minf(1.0, rest * 4.0) * PI) * 10.0)
-		demo_win.texture = TEX_WIN_BROKEN
+	if _demo_turntable != null:
+		_demo_turntable.rotation.y = sin(_t * 0.45) * 0.38
+		var cycle: float = fmod(_t, 2.4)
+		if cycle < 0.7:
+			var r: float = cycle / 0.7
+			_demo_spring.rotation.x = 0.8 * r
+			_demo_coils.scale.y = maxf(0.45, 1.0 - 0.5 * r)
+			_demo_ball.position = Vector3(0.1, 0.0, 0.3)
+		elif cycle < 1.1:
+			var k: float = (cycle - 0.7) / 0.4
+			_demo_spring.rotation.x = -1.2 * sin(k * PI)
+			_demo_coils.scale.y = 1.0 + 0.9 * sin(k * PI)
+			_demo_ball.position = Vector3(lerpf(0.1, 2.6, k), sin(k * PI) * 1.1, 0.3)
+			_demo_ball.rotation.z = -k * 9.0
+		else:
+			_demo_spring.rotation.x = 0.0
+			_demo_coils.scale.y = 1.0
+			_demo_ball.position = Vector3(lerpf(2.6, 0.1, minf(1.0, (cycle - 1.1) * 1.4)), 0.0, 0.3)

@@ -1,17 +1,25 @@
-# Crazy Leg
+# Crazy Leg 64
 
-A 32-bit pixel-art (GBA / Sega Saturn style) top-down arcade action game built with **Godot 4**.
+A **64-bit N64-style low-poly 3D** action-arcade game built with **Godot 4**.
 
-Mom called from the grocery store and told you to clean the house before she gets home! Play as **Crazy Leg** — a wacky kid with one oversized coiled spring-loaded leg — and kick **every table, CRT TV, bouncy ball, toy, and wandering pet** straight out through the house's windows before Mom's minivan pulls into the driveway.
+Mom called from Grandma's house and told you to clean the house before she gets home! Play as **Crazy Leg** — a wacky kid with one oversized coiled spring-loaded leg — in crisp 3/4 overhead low-poly 3D (`640×360` viewport upscaled cleanly), and kick **every table, CRT TV, bouncy ball, toy, and wandering pet** straight out through the house's windows before Mom's minivan pulls into the driveway.
 
-- **Cartoon Slapstick Physics**: Quick tap-kicks punt balls and toys across the room; **hold to coil Crazy Leg's spring** for glowing mega-kicks that launch heavy dining tables like bowling balls into lighter clutter and shatter intact window panes!
-- **Safe Parachuting Pets**: Kick the tabby cat, hamster ball, corgi pup, or floppy bunny out any window and they'll cheerfully pop a striped safety parachute and trot around the front lawn (`SAFE! +Bonus`).
-- **3 Escalating Stages**:
-  1. **The Living Room Blitz** — 1 room, 4 windows (including a wide bay window), 12 objects, 65s
-  2. **Playroom & Kitchen Chaos** — 2 rooms, 6 windows, 20 objects, 85s
-  3. **Full House Mega-Clean!** — 4 rooms, 9 windows, 30 objects, 110s
-- **Mom Road Tracker**: Watch Mom's red minivan cruise from the grocery store toward your house along the top HUD, with urgency banners, faster music tempo, and countdown ticks in the final 10 seconds!
-- **Ranks & Saved Bests**: Earn `S`, `A`, `B`, or `C` ranks with combos, window-smash bonuses, and time bonuses saved locally to `user://crazy_leg_save.cfg`.
+## What's New in Crazy Leg 64
+- **True N64-Style Low-Poly 3D**: Procedural chunky 3D rigs and props (`N64MeshFactory`), bilinear-filtered 64-bit textures, sunny sky + directional shadows, architectural cutaway south walls, 3D shattered glass prisms, and a live rotating **3D Title Diorama**.
+- **Doubled Stage Timers**:
+  1. **The Living Room Blitz** — 1 room, 4 windows (wide bay window), 12 objects, **`2:10` (`130s`)**
+  2. **Playroom & Kitchen Chaos** — 2 rooms, 6 windows, 20 objects, **`2:50` (`170s`)**
+  3. **Full House Mega-Clean!** — 4 rooms, 9 windows, 30 objects, **`3:40` (`220s`)**
+- **Grandma's House Departure Tracker**: Mom's red minivan starts parked outside **Grandma's Cottage** for the first `35s`, with a mini **McDonald's** pit-stop marker along the road home!
+
+## Easter Eggs (`4 / 4`)
+1. **Portable Cordless Phone — Ask Mom for McDonald's!**: Walk up to the blinking 90s cordless phone stand and press **`E`** (or **`F`**) *before* Mom leaves Grandma's house (first `35s`):
+   - **Mom says YES (55%)**: adds **`+1:00` (`+60s`)** to the timer and `+250` bonus!
+   - **Mom says NO (45%)**: *"WE HAVE FOOD AT HOME!"* — deducts **`-0:30` (`-30s`)** and Mom leaves Grandma's immediately!
+   - **Too late (after `35s`)**: busy tone!
+2. **Cat-Butt Kitten Shoot**: Kick the tabby cat and a pint-sized **Secret Kitten** shoots out of its behind in the opposite direction (up to 3 per cat)! Bonus kittens don't block stage completion, and kicking them out a window pops a tiny 3D safety parachute for **`+BONUS KITTEN`**.
+3. **CRT TV Channel Surf & Golden 64-Bit Cart**: Kick the TV to cycle 4 retro 3D channels (`CH 01`, color bars, `REC MOM-CAM!`, `64! BLAST`), and land a **charged mega-kick** to pop a spinning **Golden 64-Bit Cartridge** (`+500`)!
+4. **Boomshakalaka Basketball Shot**: Punt the basketball through a window from long range (`>= 4.5m`) or off a wall bank shot for **`+300`**!
 
 ## Controls
 
@@ -22,66 +30,20 @@ Mom called from the grocery store and told you to clean the house before she get
 | Quick Punt | Tap `Space`, `J`, `Z`, or Left Click |
 | Charged Spring Mega-Kick | Hold & release `Space`, `J`, `Z`, or Left Click |
 | Hop-Dash | `Shift`, `K`, `X`, or Right Click |
+| Call Mom (Portable Phone) | `E` or `F` |
 | Pause / Resume | `P` or `Esc` |
 | Restart Stage | `R` |
 
 ## Playing in Godot 4
 
-1. Open **Godot 4.4+** (uses GL Compatibility; compatible with Godot 4.3–4.8).
+1. Open **Godot 4.4+** (GL Compatibility; compatible with 4.3–4.8).
 2. Import this folder (`project.godot`).
 3. Press **F5** (or **Play**) to launch `scenes/main.tscn`.
 
-## Project Structure
-
-```text
-├── project.godot
-├── icon.png
-├── tools/
-│   └── generate_assets.py        # Procedural 32-bit sprites & retro PCM WAV audio generator
-├── assets/
-│   ├── sprites/
-│   │   ├── player/               # Crazy Leg 4x4 spritesheet & comic kick burst FX
-│   │   ├── objects/              # Furniture, balls, toys, animated pets & parachute
-│   │   ├── environment/          # Floors, grass, driveway, walls, intact/cracked/broken windows
-│   │   └── ui/                   # Title logo, Mom portraits, minivan, HUD icons
-│   └── audio/                    # Retro SFX + seamless looping funk-arcade BGM
-├── scenes/
-│   ├── main.tscn
-│   ├── game/house_level.tscn
-│   ├── entities/                 # player, kickable_object, house_window
-│   └── ui/                       # title_screen, hud, result_overlay
-├── scripts/
-│   ├── main.gd
-│   ├── autoload/                 # game_state.gd, audio_manager.gd
-│   ├── levels/level_data.gd      # 15 object specs + 3 multi-room stage layouts
-│   ├── entities/                 # player.gd, kickable_object.gd, house_window.gd
-│   ├── fx/                       # floating_text, glass_shard, kick_burst, dust_puff
-│   ├── game/house_level.gd
-│   └── ui/                       # title_screen.gd, hud.gd, result_overlay.gd
-└── tests/
-    └── test_smoke.gd             # Headless Godot 4 automated smoke test suite
-```
-
-## Regenerating Assets
-
-All pixel-art PNGs and WAV audio files are procedurally generated using Python 3 and Pillow (`PIL`):
+## Regenerating Assets & Running Tests
 
 ```bash
 python3 tools/generate_assets.py
-```
-
-## Running Automated Smoke Tests
-
-With a Godot 4 executable installed (e.g. `godot4`):
-
-```bash
 godot4 --headless --path . --import
 godot4 --headless --path . --script res://tests/test_smoke.gd
 ```
-
-The smoke suite verifies:
-- Title screen and main scene loading
-- Mathematical alignment of walls vs. window openings and valid room bounds across all 3 stages
-- Tap kicks launching balls and charged spring-kicks shattering intact windows with heavy furniture
-- Pet parachute deployment and safe lawn landings
-- Stage Clear victory overlay and Mom Caught You timeout overlay flows

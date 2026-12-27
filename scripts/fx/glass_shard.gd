@@ -1,31 +1,34 @@
-class_name GlassShard
-extends Node2D
+class_name GlassShard3D
+extends Node3D
 
-const SHARD_TEX: Texture2D = preload("res://assets/sprites/environment/glass_shard.png")
-const GRAVITY: float = 540.0
+const GRAVITY: float = 24.0
 
-var vel_xy: Vector2 = Vector2.ZERO
-var z_height: float = 8.0
-var vel_z: float = 80.0
-var spin: float = 8.0
+var vel: Vector3 = Vector3.ZERO
+var spin: Vector3 = Vector3.ZERO
 var _life: float = 0.0
-var _duration: float = 1.4
-var _sprite: Sprite2D
+var _duration: float = 1.3
+var _mesh: MeshInstance3D
 
 
-func setup(dir: Vector2, speed: float) -> void:
-	z_index = 24
-	_sprite = Sprite2D.new()
-	_sprite.texture = SHARD_TEX
-	var s: float = randf_range(0.75, 1.35)
-	_sprite.scale = Vector2(s, s)
-	_sprite.rotation = randf() * TAU
-	add_child(_sprite)
-	vel_xy = dir.normalized() * speed
-	z_height = randf_range(6.0, 16.0)
-	vel_z = randf_range(70.0, 185.0)
-	spin = randf_range(-16.0, 16.0)
-	_duration = randf_range(1.1, 1.8)
+func setup(dir_xz: Vector3, speed: float) -> void:
+	_mesh = MeshInstance3D.new()
+	var pr := PrismMesh.new()
+	var s: float = randf_range(0.14, 0.32)
+	pr.size = Vector3(s, s * 1.2, 0.04)
+	_mesh.mesh = pr
+	var mat := StandardMaterial3D.new()
+	mat.albedo_color = Color(0.76, 0.94, 1.0, 0.85)
+	mat.roughness = 0.1
+	mat.metallic = 0.25
+	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat.cull_mode = BaseMaterial3D.CULL_DISABLED
+	_mesh.material_override = mat
+	add_child(_mesh)
+
+	var d: Vector3 = dir_xz.normalized() if dir_xz.length() > 0.01 else Vector3.FORWARD
+	vel = Vector3(d.x * speed, randf_range(3.0, 7.5), d.z * speed)
+	spin = Vector3(randf_range(-14.0, 14.0), randf_range(-14.0, 14.0), randf_range(-14.0, 14.0))
+	_duration = randf_range(0.95, 1.65)
 
 
 func _process(delta: float) -> void:
@@ -33,19 +36,21 @@ func _process(delta: float) -> void:
 	if _life >= _duration:
 		queue_free()
 		return
-	position += vel_xy * delta
-	vel_xy *= pow(0.35, delta)
-	vel_z -= GRAVITY * delta
-	z_height += vel_z * delta
-	if z_height <= 0.0:
-		z_height = 0.0
-		if absf(vel_z) > 35.0:
-			vel_z = -vel_z * 0.42
+	vel.y -= GRAVITY * delta
+	position += vel * delta
+	if position.y <= 0.05:
+		position.y = 0.05
+		if absf(vel.y) > 1.2:
+			vel.y = -vel.y * 0.42
+			vel.x *= 0.72
+			vel.z *= 0.72
 		else:
-			vel_z = 0.0
-			vel_xy *= 0.65
-			spin *= 0.5
-	_sprite.position = Vector2(0.0, -z_height)
-	_sprite.rotation += spin * delta
+			vel = Vector3.ZERO
+			spin *= 0.4
+	_mesh.rotation += spin * delta
 	var t: float = _life / _duration
-	modulate.a = clampf(1.0 - maxf(0.0, (t - 0.6) / 0.4), 0.0, 1.0)
+	var alpha: float = clampf(1.0 - maxf(0.0, (t - 0.55) / 0.45), 0.0, 1.0)
+	scale = Vector3.ONE * lerpf(1.0, 0.3, maxf(0.0, (t - 0.65) / 0.35))
+	var mat: StandardMaterial3D = _mesh.material_override as StandardMaterial3D
+	if mat:
+		mat.albedo_color.a = alpha * 0.85

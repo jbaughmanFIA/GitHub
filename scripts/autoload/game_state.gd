@@ -4,11 +4,15 @@ signal score_changed(new_score: int)
 signal combo_changed(new_combo: int, time_ratio: float)
 signal cleaned_changed(cleaned: int, total: int)
 signal window_smashed(total_smashed: int)
+signal timer_adjusted(delta_sec: float, reason: String)
+signal easter_egg_triggered(egg_id: String, label: String)
 signal stage_cleared(summary: Dictionary)
 signal stage_failed(summary: Dictionary)
 
 const COMBO_WINDOW: float = 3.2
-const SAVE_PATH: String = "user://crazy_leg_save.cfg"
+const GRANDMA_WINDOW: float = 35.0
+const TOTAL_EASTER_EGGS: int = 4
+const SAVE_PATH: String = "user://crazy_leg_64_save.cfg"
 
 var current_stage: int = 0
 var score: int = 0
@@ -18,8 +22,13 @@ var max_combo: int = 0
 var windows_smashed: int = 0
 var objects_total: int = 0
 var objects_cleaned: int = 0
-var time_limit: float = 65.0
-var time_remaining: float = 65.0
+var time_limit: float = 130.0
+var time_remaining: float = 130.0
+var elapsed_time: float = 0.0
+var grandma_left_early: bool = false
+var phone_used: bool = false
+var mcdonalds_result: String = ""
+var easter_eggs_found: Array[String] = []
 var stage_active: bool = false
 var paused: bool = false
 
@@ -54,11 +63,27 @@ func start_stage(stage_idx: int, total_objects: int, stage_time_limit: float) ->
 	objects_cleaned = 0
 	time_limit = stage_time_limit
 	time_remaining = stage_time_limit
+	elapsed_time = 0.0
+	grandma_left_early = false
+	phone_used = false
+	mcdonalds_result = ""
+	easter_eggs_found.clear()
 	stage_active = true
 	paused = false
 	score_changed.emit(score)
 	combo_changed.emit(0, 0.0)
 	cleaned_changed.emit(objects_cleaned, objects_total)
+
+
+func is_mom_at_grandmas() -> bool:
+	return stage_active and not grandma_left_early and elapsed_time < GRANDMA_WINDOW
+
+
+func adjust_timer(delta_sec: float, reason: String) -> void:
+	time_remaining = maxf(1.0, time_remaining + delta_sec)
+	if delta_sec > 0.0:
+		time_limit = maxf(time_limit, time_remaining)
+	timer_adjusted.emit(delta_sec, reason)
 
 
 func register_window_smash() -> int:
@@ -69,8 +94,24 @@ func register_window_smash() -> int:
 	return windows_smashed
 
 
+func add_bonus_score(points_amount: int) -> void:
+	score += points_amount
+	score_changed.emit(score)
+
+
 func register_object_cleaned(base_points: int, is_pet: bool = false) -> Dictionary:
 	objects_cleaned += 1
+	var info: Dictionary = _award_cleaned_points(base_points, is_pet)
+	cleaned_changed.emit(objects_cleaned, objects_total)
+	return info
+
+
+func register_bonus_cleaned(base_points: int, is_pet: bool = true) -> Dictionary:
+	"""Awards combo + bonus points for bonus objects (e.g. kittens!) without altering objects_cleaned."""
+	return _award_cleaned_points(base_points, is_pet)
+
+
+func _award_cleaned_points(base_points: int, is_pet: bool) -> Dictionary:
 	if combo_timer > 0.0:
 		combo += 1
 	else:
@@ -84,11 +125,8 @@ func register_object_cleaned(base_points: int, is_pet: bool = false) -> Dictiona
 	if is_pet:
 		awarded += 50
 	score += awarded
-
 	score_changed.emit(score)
 	combo_changed.emit(combo, 1.0)
-	cleaned_changed.emit(objects_cleaned, objects_total)
-
 	return {
 		"awarded": awarded,
 		"combo": combo,
@@ -97,12 +135,20 @@ func register_object_cleaned(base_points: int, is_pet: bool = false) -> Dictiona
 	}
 
 
+func register_easter_egg(egg_id: String, label: String) -> bool:
+	var is_new: bool = not easter_eggs_found.has(egg_id)
+	if is_new:
+		easter_eggs_found.append(egg_id)
+	easter_egg_triggered.emit(egg_id, label)
+	return is_new
+
+
 func finish_stage_clear() -> Dictionary:
 	if not stage_active:
 		return {}
 	stage_active = false
 	paused = false
-	var time_bonus: int = int(ceil(maxf(0.0, time_remaining))) * 15
+	var time_bonus: int = int(ceil(maxf(0.0, time_remaining))) * 10
 	score += time_bonus
 	score_changed.emit(score)
 
@@ -128,6 +174,8 @@ func finish_stage_clear() -> Dictionary:
 		"is_new_best": is_new_best,
 		"cleaned": objects_cleaned,
 		"total": objects_total,
+		"easter_eggs_count": easter_eggs_found.size(),
+		"easter_eggs_total": TOTAL_EASTER_EGGS,
 	}
 	stage_cleared.emit(summary)
 	return summary
@@ -146,6 +194,8 @@ func finish_stage_fail() -> Dictionary:
 		"cleaned": objects_cleaned,
 		"total": objects_total,
 		"remaining": maxi(0, objects_total - objects_cleaned),
+		"easter_eggs_count": easter_eggs_found.size(),
+		"easter_eggs_total": TOTAL_EASTER_EGGS,
 	}
 	stage_failed.emit(summary)
 	return summary

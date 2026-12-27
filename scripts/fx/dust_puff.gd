@@ -1,21 +1,31 @@
-class_name DustPuff
-extends Node2D
+class_name DustPuff3D
+extends Node3D
 
-const DUST_TEX: Texture2D = preload("res://assets/sprites/environment/dust_puff.png")
-
-var _sprite: Sprite2D
+var _mesh: MeshInstance3D
+var _mat: StandardMaterial3D
 var _elapsed: float = 0.0
 var _duration: float = 0.36
-var _vel: Vector2 = Vector2.ZERO
+var _vel: Vector3 = Vector3(0.0, 1.2, 0.0)
+var _base_scale: float = 1.0
 
 
-func setup(vel: Vector2 = Vector2(0.0, -14.0), start_scale: float = 0.7) -> void:
-	z_index = 14
+func setup(vel: Vector3 = Vector3(0.0, 1.2, 0.0), start_scale: float = 0.28) -> void:
 	_vel = vel
-	_sprite = Sprite2D.new()
-	_sprite.texture = DUST_TEX
-	_sprite.scale = Vector2(start_scale, start_scale)
-	add_child(_sprite)
+	_base_scale = start_scale
+	_mesh = MeshInstance3D.new()
+	var sph := SphereMesh.new()
+	sph.radius = 0.45
+	sph.height = 0.9
+	sph.radial_segments = 7
+	sph.rings = 5
+	_mesh.mesh = sph
+	_mat = StandardMaterial3D.new()
+	_mat.albedo_color = Color(0.96, 0.94, 0.88, 0.82)
+	_mat.roughness = 1.0
+	_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	_mesh.material_override = _mat
+	add_child(_mesh)
+	scale = Vector3.ONE * _base_scale
 
 
 func _process(delta: float) -> void:
@@ -25,6 +35,5 @@ func _process(delta: float) -> void:
 		return
 	var t: float = _elapsed / _duration
 	position += _vel * delta
-	var s: float = lerpf(0.7, 1.45, t)
-	_sprite.scale = Vector2(s, s)
-	modulate.a = clampf(1.0 - t, 0.0, 1.0)
+	scale = Vector3.ONE * lerpf(_base_scale, _base_scale * 2.2, t)
+	_mat.albedo_color.a = clampf((1.0 - t) * 0.82, 0.0, 1.0)
