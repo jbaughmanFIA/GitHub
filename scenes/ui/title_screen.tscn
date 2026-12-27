@@ -68,11 +68,11 @@ anchors_preset = 5
 anchor_left = 0.5
 anchor_right = 0.5
 offset_left = -460.0
-offset_top = 20.0
+offset_top = 18.0
 offset_right = 460.0
-offset_bottom = 410.0
+offset_bottom = 456.0
 grow_horizontal = 2
-theme_override_constants/separation = 12
+theme_override_constants/separation = 11
 alignment = 1
 
 [node name="Logo" type="TextureRect" parent="CenterVBox"]
@@ -88,7 +88,7 @@ theme_override_colors/font_color = Color(0.99, 0.96, 0.86, 1)
 theme_override_colors/font_outline_color = Color(0.11, 0.08, 0.19, 1)
 theme_override_constants/outline_size = 6
 theme_override_font_sizes/font_size = 20
-text = "Smooth 64-Bit 3D! Kick EVERYTHING out the windows before Mom leaves Grandma's!"
+text = "Smooth 64-Bit 3D! Play 100% with Mouse or Controller!"
 horizontal_alignment = 1
 
 [node name="PlayBtn" type="Button" parent="CenterVBox"]
@@ -98,6 +98,12 @@ theme_override_colors/font_color = Color(0.11, 0.08, 0.19, 1)
 theme_override_font_sizes/font_size = 28
 theme_override_styles/normal = SubResource("StyleBoxFlat_play")
 text = "PLAY 64!"
+
+[node name="MouseModeBtn" type="Button" parent="CenterVBox"]
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_font_sizes/font_size = 16
+text = "Mouse Mode: Right-Click Move"
 
 [node name="StagesRow" type="HBoxContainer" parent="CenterVBox"]
 layout_mode = 2
@@ -135,17 +141,17 @@ anchor_left = 0.5
 anchor_top = 1.0
 anchor_right = 0.5
 anchor_bottom = 1.0
-offset_left = -540.0
+offset_left = -580.0
 offset_top = -98.0
-offset_right = 540.0
-offset_bottom = -16.0
+offset_right = 580.0
+offset_bottom = -14.0
 grow_horizontal = 2
 grow_vertical = 0
 theme_override_colors/font_color = Color(0.99, 0.96, 0.88, 1)
 theme_override_colors/font_outline_color = Color(0.11, 0.08, 0.19, 1)
 theme_override_constants/outline_size = 6
-theme_override_font_sizes/font_size = 17
-text = "CONTROLS: WASD/Arrows Move  •  Hold Space/Click Charge Spring Kick  •  Shift Dash  •  E Call Mom!
-EASTER EGGS: Call the cordless phone before Mom leaves Grandma's for McDonald's (+1:00 / -0:30)...
-and try kicking the cat, charging the CRT TV, or sinking a long basketball shot!"
+theme_override_font_sizes/font_size = 16
+text = "MOUSE-ONLY: R-Click / Hold (or Follow mode) Move  •  L-Click / Hold Kick & Charge  •  Double R-Click / Mid-Click Dash  •  Click Phone Call Mom!
+CONTROLLER (Optional): Left Stick Move  •  Right Stick Aim  •  A / RT / RB Kick  •  B / LT / LB Dash  •  X / Y Call Mom  •  Start Pause
+EASTER EGGS: Ask Mom for McDonald's (+1:00 / -0:30), kick the cat, charge the CRT TV, or sink a long basketball shot!"
 horizontal_alignment = 1

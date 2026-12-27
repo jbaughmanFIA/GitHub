@@ -4,6 +4,7 @@ signal start_stage_requested(stage_idx: int)
 
 @onready var logo: TextureRect = $CenterVBox/Logo
 @onready var play_btn: Button = $CenterVBox/PlayBtn
+@onready var mouse_mode_btn: Button = $CenterVBox/MouseModeBtn
 @onready var stage_buttons: Array[Button] = [
 	$CenterVBox/StagesRow/Stage1Btn,
 	$CenterVBox/StagesRow/Stage2Btn,
@@ -22,11 +23,31 @@ var _demo_ball: Node3D
 
 func _ready() -> void:
 	play_btn.pressed.connect(func(): start_stage_requested.emit(_selected_stage))
+	mouse_mode_btn.pressed.connect(_on_toggle_mouse_mode)
+	GameState.input_mode_changed.connect(func(_d, _m): _refresh_mouse_mode_btn())
 	for i in range(stage_buttons.size()):
 		var idx: int = i
 		stage_buttons[i].pressed.connect(func(): _on_stage_selected(idx))
 	refresh_stage_labels()
+	_refresh_mouse_mode_btn()
 	_build_3d_diorama()
+	if DisplayServer.get_name() != "headless":
+		play_btn.grab_focus()
+
+
+func _on_toggle_mouse_mode() -> void:
+	var next_mode: String = "follow" if GameState.mouse_move_mode == "click" else "click"
+	GameState.set_mouse_move_mode(next_mode)
+	_refresh_mouse_mode_btn()
+
+
+func _refresh_mouse_mode_btn() -> void:
+	if mouse_mode_btn == null:
+		return
+	if GameState.mouse_move_mode == "follow":
+		mouse_mode_btn.text = "Mouse Mode: Follow Cursor"
+	else:
+		mouse_mode_btn.text = "Mouse Mode: Right-Click Move"
 
 
 func refresh_stage_labels() -> void:

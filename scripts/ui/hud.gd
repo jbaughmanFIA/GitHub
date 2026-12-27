@@ -1,5 +1,9 @@
 extends Control
 
+signal pause_clicked
+signal retry_clicked
+signal call_mom_clicked
+
 @onready var cleaned_label: Label = $TopBar/HBox/LeftBox/CleanedLabel
 @onready var cleaned_bar: ProgressBar = $TopBar/HBox/LeftBox/CleanedBar
 @onready var timer_label: Label = $TopBar/HBox/CenterBox/TimerLabel
@@ -14,9 +18,12 @@ extends Control
 @onready var banner_label: Label = $MomBanner/BannerLabel
 @onready var stage_tag: Label = $StageTag
 @onready var controls_hint: Label = $ControlsHint
+@onready var call_mom_btn: Button = $ActionBar/CallMomBtn
+@onready var mouse_mode_btn: Button = $ActionBar/MouseModeBtn
+@onready var retry_btn: Button = $ActionBar/RetryBtn
+@onready var pause_btn: Button = $ActionBar/PauseBtn
 
 var _banner_timer: float = 0.0
-var _hint_timer: float = 0.0
 var _flash_time: float = 0.0
 
 
@@ -26,8 +33,43 @@ func _ready() -> void:
 	GameState.score_changed.connect(_on_score_changed)
 	GameState.combo_changed.connect(_on_combo_changed)
 	GameState.cleaned_changed.connect(_on_cleaned_changed)
+	GameState.input_mode_changed.connect(_on_input_mode_changed)
+
+	call_mom_btn.pressed.connect(func(): call_mom_clicked.emit())
+	mouse_mode_btn.pressed.connect(_on_toggle_mouse_mode)
+	retry_btn.pressed.connect(func(): retry_clicked.emit())
+	pause_btn.pressed.connect(func(): pause_clicked.emit())
+
 	_on_score_changed(GameState.score)
 	_on_cleaned_changed(GameState.objects_cleaned, GameState.objects_total)
+	_refresh_control_labels()
+
+
+func _on_toggle_mouse_mode() -> void:
+	var next_mode: String = "follow" if GameState.mouse_move_mode == "click" else "click"
+	GameState.set_mouse_move_mode(next_mode)
+	_refresh_control_labels()
+
+
+func _on_input_mode_changed(_device: String, _mouse_mode: String) -> void:
+	_refresh_control_labels()
+
+
+func _refresh_control_labels() -> void:
+	if mouse_mode_btn != null:
+		mouse_mode_btn.text = "Mouse: R-Click" if GameState.mouse_move_mode == "click" else "Mouse: Follow"
+	if controls_hint == null:
+		return
+	match GameState.active_input_device:
+		"gamepad":
+			controls_hint.text = "L-Stick: Move  |  R-Stick: Aim  |  A / RT / RB: Kick & Charge  |  B / LT / LB: Dash  |  X / Y: Call Mom  |  Start: Pause"
+		"keyboard":
+			controls_hint.text = "WASD: Move  |  Hold Space / L-Click: Kick & Charge  |  Shift: Dash  |  E: Call Mom  |  P: Pause  |  R: Retry"
+		_:
+			if GameState.mouse_move_mode == "follow":
+				controls_hint.text = "Move Mouse: Follow  |  L-Click / Hold: Kick & Charge  |  R-Click / Mid-Click: Dash  |  Click Phone: Call Mom!  (Controller Ready)"
+			else:
+				controls_hint.text = "R-Click / Hold: Move  |  L-Click / Hold: Kick & Charge  |  Double R-Click / Mid-Click: Dash  |  Click Phone: Call Mom!  (Controller Ready)"
 
 
 func set_stage_title(idx: int, title: String) -> void:
@@ -53,13 +95,15 @@ func update_timer(time_left: float, time_limit: float, at_grandmas: bool = false
 	var min_x: float = 34.0
 	var max_x: float = maxf(min_x, road_track.size.x - 98.0)
 	if at_grandmas:
-		# Minivan stays parked right outside Grandma's House until she leaves!
 		mom_car.position.x = min_x
 		grandma_badge.visible = true
 		grandma_badge.modulate.a = 0.72 + 0.28 * sin(_flash_time * 2.5)
 	else:
 		mom_car.position.x = lerpf(min_x, max_x, progress)
 		grandma_badge.visible = false
+
+	if call_mom_btn != null:
+		call_mom_btn.visible = at_grandmas and not GameState.phone_used
 
 	_flash_time += get_process_delta_time() * 4.5
 	if clamped <= 15.0:
@@ -81,10 +125,6 @@ func _process(delta: float) -> void:
 			banner_panel.visible = false
 		elif _banner_timer < 0.5:
 			banner_panel.modulate.a = clampf(_banner_timer / 0.5, 0.0, 1.0)
-
-	_hint_timer += delta
-	if _hint_timer > 6.0 and controls_hint.modulate.a > 0.5:
-		controls_hint.modulate.a = maxf(0.5, controls_hint.modulate.a - delta * 0.2)
 
 
 func _on_score_changed(new_score: int) -> void:

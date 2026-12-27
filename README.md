@@ -28,16 +28,39 @@ Mom called from Grandma's house and told you to clean the house before she gets 
 
 ## Controls
 
-| Action | Keys / Mouse |
+### Mouse-Only (Zero Keyboard Required)
+Toggle movement style anytime via **Mouse Mode** on the Title Screen or the top-right HUD button:
+
+| Action | Right-Click Move (Default) | Follow Cursor Mode |
+| :--- | :--- | :--- |
+| Move | **Right-Click** (waypoint) or **Hold Right-Click** | Move cursor (`> 0.95m` away) |
+| Aim | Mouse cursor | Mouse cursor |
+| Quick Punt | **Left-Click** | **Left-Click** |
+| Charged Spring Mega-Kick | **Hold & Release Left-Click** | **Hold & Release Left-Click** |
+| Hop-Dash | **Double Right-Click** or **Middle-Click** | **Right-Click** or **Middle-Click** |
+| Call Mom (Portable Phone) | **Left-Click the phone** or HUD **`CALL MOM!`** button | **Left-Click the phone** or HUD **`CALL MOM!`** button |
+| Pause / Retry | HUD **`Pause`** / **`Retry`** buttons | HUD **`Pause`** / **`Retry`** buttons |
+
+### Optional Controller / Gamepad (Xbox, PlayStation, Switch Pro)
+
+| Action | Button / Stick |
+| :--- | :--- |
+| Move | Left Stick or D-Pad (analog speed) |
+| Aim (optional twin-stick) | Right Stick |
+| Quick Punt / Charged Mega-Kick | `A` / `Cross`, `RB` / `R1`, or `RT` / `R2` |
+| Hop-Dash | `B` / `Circle`, `LB` / `L1`, or `LT` / `L2` |
+| Call Mom (Portable Phone) | `X` / `Square` or `Y` / `Triangle` |
+| Pause / Restart | `Start` / `Back` (Select) |
+
+### Keyboard Fallback
+
+| Action | Keys |
 | :--- | :--- |
 | Move | `WASD` or Arrow keys |
-| Aim | Movement direction or Mouse cursor |
-| Quick Punt | Tap `Space`, `J`, `Z`, or Left Click |
-| Charged Spring Mega-Kick | Hold & release `Space`, `J`, `Z`, or Left Click |
-| Hop-Dash | `Shift`, `K`, `X`, or Right Click |
-| Call Mom (Portable Phone) | `E` or `F` |
-| Pause / Resume | `P` or `Esc` |
-| Restart Stage | `R` |
+| Kick / Charge | `Space`, `J`, or `Z` |
+| Hop-Dash | `Shift`, `K`, or `X` |
+| Call Mom | `E` or `F` |
+| Pause / Restart | `P` / `Esc` and `R` |
 
 ## Playing in Godot 4
 

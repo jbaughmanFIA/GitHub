@@ -1,4 +1,4 @@
-[gd_scene load_steps=8 format=3]
+[gd_scene load_steps=9 format=3]
 
 [ext_resource type="Script" path="res://scripts/ui/hud.gd" id="1_hud"]
 [ext_resource type="Texture2D" path="res://assets/sprites/ui/grandma_icon.png" id="2_grandma"]
@@ -30,6 +30,22 @@ content_margin_left = 18.0
 content_margin_top = 8.0
 content_margin_right = 18.0
 content_margin_bottom = 8.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_call"]
+bg_color = Color(0.96, 0.72, 0.14, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 3
+border_color = Color(0.76, 0.14, 0.16, 1)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_right = 8
+corner_radius_bottom_left = 8
+content_margin_left = 12.0
+content_margin_top = 4.0
+content_margin_right = 12.0
+content_margin_bottom = 4.0
 
 [node name="HUD" type="Control"]
 layout_mode = 3
@@ -192,13 +208,52 @@ vertical_alignment = 1
 layout_mode = 0
 offset_left = 18.0
 offset_top = 86.0
-offset_right = 760.0
+offset_right = 680.0
 offset_bottom = 114.0
 theme_override_colors/font_color = Color(0.98, 0.96, 0.88, 0.96)
 theme_override_colors/font_outline_color = Color(0.11, 0.08, 0.19, 1)
 theme_override_constants/outline_size = 5
 theme_override_font_sizes/font_size = 18
 text = "STAGE 1: THE LIVING ROOM BLITZ  |  EGGS: 0/4"
+
+[node name="ActionBar" type="HBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -520.0
+offset_top = 84.0
+offset_right = -16.0
+offset_bottom = 120.0
+grow_horizontal = 0
+alignment = 2
+theme_override_constants/separation = 8
+
+[node name="CallMomBtn" type="Button" parent="ActionBar"]
+layout_mode = 2
+focus_mode = 0
+theme_override_colors/font_color = Color(0.12, 0.08, 0.18, 1)
+theme_override_font_sizes/font_size = 15
+theme_override_styles/normal = SubResource("StyleBoxFlat_call")
+text = "CALL MOM! (McD?)"
+
+[node name="MouseModeBtn" type="Button" parent="ActionBar"]
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 14
+text = "Mouse: R-Click"
+
+[node name="RetryBtn" type="Button" parent="ActionBar"]
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 14
+text = "Retry"
+
+[node name="PauseBtn" type="Button" parent="ActionBar"]
+layout_mode = 2
+focus_mode = 0
+theme_override_font_sizes/font_size = 14
+text = "Pause"
 
 [node name="MomBanner" type="PanelContainer" parent="."]
 visible = false
@@ -207,17 +262,18 @@ anchors_preset = 5
 anchor_left = 0.5
 anchor_right = 0.5
 offset_left = -360.0
-offset_top = 120.0
+offset_top = 128.0
 offset_right = 360.0
-offset_bottom = 166.0
+offset_bottom = 174.0
 grow_horizontal = 2
+mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_banner")
 
 [node name="BannerLabel" type="Label" parent="MomBanner"]
 layout_mode = 2
 theme_override_colors/font_color = Color(0.16, 0.11, 0.24, 1)
 theme_override_font_sizes/font_size = 19
-text = "MOM: Visiting Grandma — call phone (E) for McDonald's!"
+text = "MOM: Visiting Grandma — click the phone for McDonald's!"
 horizontal_alignment = 1
 
 [node name="ControlsHint" type="Label" parent="."]
@@ -233,6 +289,6 @@ grow_vertical = 0
 theme_override_colors/font_color = Color(0.98, 0.96, 0.88, 0.96)
 theme_override_colors/font_outline_color = Color(0.11, 0.08, 0.19, 1)
 theme_override_constants/outline_size = 5
-theme_override_font_sizes/font_size = 16
-text = "WASD: Move  |  Hold Space/Click: Charge Spring Kick  |  Shift/Right-Click: Dash  |  E: Call Mom (Phone)  |  P: Pause  |  R: Retry"
+theme_override_font_sizes/font_size = 15
+text = "R-Click / Hold: Move  |  L-Click / Hold: Kick & Charge  |  Double R-Click / Mid-Click: Dash  |  Click Phone: Call Mom!  (Controller Ready)"
 horizontal_alignment = 1

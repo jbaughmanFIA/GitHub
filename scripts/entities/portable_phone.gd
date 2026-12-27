@@ -61,23 +61,27 @@ func _process(delta: float) -> void:
 		_led_mat.albedo_color = Color(0.32, 0.36, 0.34)
 		_handset.rotation.z = 0.0
 
-	# Show contextual prompt when player stands nearby
+	# Show contextual prompt based on active input device
+	var prompt_range: float = 4.5 if (GameState.active_input_device == "mouse" and available) else INTERACT_RANGE
 	_player_near = false
 	var tree: SceneTree = get_tree()
 	if tree != null:
 		for n in tree.get_nodes_in_group("player"):
-			if n is Node3D and n.global_position.distance_to(global_position) <= INTERACT_RANGE:
+			if n is Node3D and n.global_position.distance_to(global_position) <= prompt_range:
 				_player_near = true
 				break
 
 	if _player_near and not GameState.phone_used:
 		_prompt_label.visible = true
-		if GameState.is_mom_at_grandmas():
-			_prompt_label.text = "E: CALL MOM (McD?)"
-			_prompt_label.modulate = Color(1.0, 0.92, 0.28)
-		else:
-			_prompt_label.text = "E: CALL MOM (LEFT!)"
-			_prompt_label.modulate = Color(0.95, 0.62, 0.52)
+		var is_grandma: bool = GameState.is_mom_at_grandmas()
+		match GameState.active_input_device:
+			"mouse":
+				_prompt_label.text = "CLICK PHONE: CALL MOM!" if is_grandma else "CLICK: CALL MOM (LEFT!)"
+			"gamepad":
+				_prompt_label.text = "X / Y: CALL MOM (McD?)" if is_grandma else "X / Y: CALL MOM (LEFT!)"
+			_:
+				_prompt_label.text = "E: CALL MOM (McD?)" if is_grandma else "E: CALL MOM (LEFT!)"
+		_prompt_label.modulate = Color(1.0, 0.92, 0.28) if is_grandma else Color(0.95, 0.62, 0.52)
 		_prompt_label.position.y = 1.92 + sin(_blink_t * 5.0) * 0.08
 	else:
 		_prompt_label.visible = false

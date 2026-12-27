@@ -65,6 +65,7 @@ func show_pause() -> void:
 	btn_retry.text = "RESTART"
 	btn_retry.visible = true
 	btn_title.visible = true
+	_focus_button(btn_primary)
 
 
 func show_victory(summary: Dictionary) -> void:
@@ -92,6 +93,7 @@ func show_victory(summary: Dictionary) -> void:
 	btn_retry.text = "REPLAY"
 	btn_retry.visible = true
 	btn_title.visible = true
+	_focus_button(btn_primary)
 
 
 func show_failed(summary: Dictionary) -> void:
@@ -115,6 +117,12 @@ func show_failed(summary: Dictionary) -> void:
 	btn_retry.text = "TRY AGAIN"
 	btn_retry.visible = true
 	btn_title.visible = true
+	_focus_button(btn_retry)
+
+
+func _focus_button(btn: Button) -> void:
+	if btn != null and btn.is_inside_tree() and DisplayServer.get_name() != "headless":
+		btn.grab_focus()
 
 
 func _on_primary_pressed() -> void:

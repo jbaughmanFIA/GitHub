@@ -257,6 +257,89 @@ func _run_all_tests() -> void:
 	var d_one: float = AccelerationEngine.exp_damp(0.0, 10.0, 8.0, 0.032)
 	_assert_true(absf(d_two - d_one) < 0.001, "exp_damp is frame-rate independent (diff=%.6f)" % absf(d_two - d_one))
 
+	# 10. Full Mouse-Only & Optional Gamepad/Controller tests
+	var joy_ok: bool = true
+	for act in ["move_left", "move_right", "move_up", "move_down", "kick", "dash", "interact", "pause", "restart"]:
+		var found_joy: bool = false
+		for ev in InputMap.action_get_events(act):
+			if ev is InputEventJoypadButton or ev is InputEventJoypadMotion:
+				found_joy = true
+				break
+		if not found_joy:
+			joy_ok = false
+			print("  MISSING JOY BINDING: ", act)
+	_assert_true(joy_ok, "All 9 actions have gamepad InputMap bindings registered")
+
+	# Confirm mouse button bindings were cleanly removed from kick/dash actions (no GUI leakage)
+	var kick_has_mouse: bool = false
+	for ev in InputMap.action_get_events("kick"):
+		if ev is InputEventMouseButton:
+			kick_has_mouse = true
+	var dash_has_mouse: bool = false
+	for ev in InputMap.action_get_events("dash"):
+		if ev is InputEventMouseButton:
+			dash_has_mouse = true
+	_assert_true(not kick_has_mouse and not dash_has_mouse, "No mouse buttons bound in kick/dash InputMap (zero GUI click leakage)")
+
+	# 10a. Mouse click-to-move waypoint smoothly walks Crazy Leg and stops on arrival
+	level.load_stage(0)
+	await _wait_frames(3)
+	gs.call("set_mouse_move_mode", "click")
+	gs.call("set_active_input_device", "mouse")
+	var start_x: float = level.player.global_position.x
+	var wp := Vector3(start_x + 2.6, 0.0, level.player.global_position.z)
+	level.player.set_mouse_move_target(wp, false)
+	for _i in range(60):
+		await physics_frame
+	_assert_true(level.player.global_position.x > start_x + 1.8, "Mouse click-to-move advances Crazy Leg toward waypoint (dx=%.2fm)" % (level.player.global_position.x - start_x))
+
+	# 10b. Mouse follow-cursor mode steers Crazy Leg smoothly toward cursor
+	level.load_stage(0)
+	await _wait_frames(3)
+	gs.call("set_mouse_move_mode", "follow")
+	gs.call("set_active_input_device", "mouse")
+	var f_start_z: float = level.player.global_position.z
+	level.player.set_mouse_cursor_world(Vector3(level.player.global_position.x, 0.0, f_start_z + 3.2))
+	for _i in range(36):
+		await physics_frame
+	_assert_true(level.player.global_position.z > f_start_z + 1.0, "Mouse follow mode steers Crazy Leg toward cursor (dz=%.2fm)" % (level.player.global_position.z - f_start_z))
+
+	# 10c. Left-clicking Portable Phone from across room walks over & calls Mom!
+	level.load_stage(0)
+	await _wait_frames(3)
+	gs.call("set_mouse_move_mode", "click")
+	gs.call("set_active_input_device", "mouse")
+	level.player.position = level.phone.global_position + Vector3(3.2, 0.0, 1.0)
+	level.player.reset_motion()
+	await _wait_frames(2)
+	var click_res: String = level.player.handle_world_left_click(level.phone.global_position)
+	_assert_true(click_res == "phone_walking", "Clicking phone from afar starts auto-walk ('phone_walking')")
+	for _i in range(110):
+		await physics_frame
+		if bool(gs.get("phone_used")):
+			break
+	_assert_true(bool(gs.get("phone_used")), "Crazy Leg walks to clicked phone and calls Mom automatically")
+
+	# 10d. Mouse Left-Click charge & release kicks soccer_ball cleanly
+	level.load_stage(0)
+	await _wait_frames(3)
+	var m_soccer: KickableObject3D = _find_obj_by_type(level, "soccer_ball")
+	level.player.position = m_soccer.global_position - Vector3(1.0, 0.0, 0.0)
+	level.player.reset_motion()
+	await _wait_frames(2)
+	var kick_start_res: String = level.player.handle_world_left_click(m_soccer.global_position)
+	_assert_true(kick_start_res == "kick_charge", "Mouse left-click on floor starts kick charge")
+	for _i in range(25):
+		await physics_frame
+	var m_hits: int = level.player.release_world_left_click()
+	_assert_true(m_hits >= 1 and m_soccer.vel_xz.length() > 8.0, "Mouse left-click release launches soccer_ball (hits=%d, spd=%.2f)" % [m_hits, m_soccer.vel_xz.length()])
+
+	# 10e. HUD Mouse Mode toggle button switches between click and follow modes
+	var prev_mode: String = str(gs.get("mouse_move_mode"))
+	level.hud.call("_on_toggle_mouse_mode")
+	_assert_true(str(gs.get("mouse_move_mode")) != prev_mode, "HUD MouseModeBtn toggles mouse_move_mode cleanly")
+	gs.call("set_mouse_move_mode", "click")
+
 	print("=== Crazy Leg 64 tests finished with %d failure(s) ===" % _failures)
 	quit(0 if _failures == 0 else 1)
 

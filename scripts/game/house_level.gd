@@ -41,6 +41,15 @@ func _ready() -> void:
 	overlay.next_stage_requested.connect(_on_next_stage)
 	overlay.retry_requested.connect(_on_retry)
 	overlay.title_requested.connect(_on_title)
+	hud.pause_clicked.connect(func():
+		if GameState.stage_active:
+			_toggle_pause()
+	)
+	hud.retry_clicked.connect(_on_retry)
+	hud.call_mom_clicked.connect(func():
+		if player != null and GameState.stage_active and not GameState.paused:
+			player.request_call_mom_from_ui()
+	)
 	camera.fov = CAM_FOV
 	load_stage(GameState.current_stage)
 

@@ -6,6 +6,7 @@ signal cleaned_changed(cleaned: int, total: int)
 signal window_smashed(total_smashed: int)
 signal timer_adjusted(delta_sec: float, reason: String)
 signal easter_egg_triggered(egg_id: String, label: String)
+signal input_mode_changed(device: String, mouse_mode: String)
 signal stage_cleared(summary: Dictionary)
 signal stage_failed(summary: Dictionary)
 
@@ -32,12 +33,91 @@ var easter_eggs_found: Array[String] = []
 var stage_active: bool = false
 var paused: bool = false
 
+var mouse_move_mode: String = "click"  # "click" (R-Click/Hold Move) or "follow" (Cursor-Follow)
+var active_input_device: String = "mouse"  # "mouse", "gamepad", or "keyboard"
+
 var best_scores: Dictionary = {}
 var best_ranks: Dictionary = {}
 
 
 func _ready() -> void:
+	_register_gamepad_inputs()
 	load_progress()
+
+
+func set_mouse_move_mode(mode: String) -> void:
+	var norm: String = "follow" if mode == "follow" else "click"
+	if mouse_move_mode == norm:
+		return
+	mouse_move_mode = norm
+	input_mode_changed.emit(active_input_device, mouse_move_mode)
+
+
+func set_active_input_device(device: String) -> void:
+	var norm: String = device
+	if norm != "mouse" and norm != "gamepad" and norm != "keyboard":
+		norm = "mouse"
+	if active_input_device == norm:
+		return
+	active_input_device = norm
+	input_mode_changed.emit(active_input_device, mouse_move_mode)
+
+
+func _register_gamepad_inputs() -> void:
+	# Left Stick + D-Pad movement
+	_ensure_joy_axis("move_left", JOY_AXIS_LEFT_X, -1.0)
+	_ensure_joy_button("move_left", JOY_BUTTON_DPAD_LEFT)
+	_ensure_joy_axis("move_right", JOY_AXIS_LEFT_X, 1.0)
+	_ensure_joy_button("move_right", JOY_BUTTON_DPAD_RIGHT)
+	_ensure_joy_axis("move_up", JOY_AXIS_LEFT_Y, -1.0)
+	_ensure_joy_button("move_up", JOY_BUTTON_DPAD_UP)
+	_ensure_joy_axis("move_down", JOY_AXIS_LEFT_Y, 1.0)
+	_ensure_joy_button("move_down", JOY_BUTTON_DPAD_DOWN)
+
+	# Kick / Charge: A (Cross), RB (R1), RT (R2)
+	_ensure_joy_button("kick", JOY_BUTTON_A)
+	_ensure_joy_button("kick", JOY_BUTTON_RIGHT_SHOULDER)
+	_ensure_joy_axis("kick", JOY_AXIS_TRIGGER_RIGHT, 1.0)
+
+	# Dash: B (Circle), LB (L1), LT (L2)
+	_ensure_joy_button("dash", JOY_BUTTON_B)
+	_ensure_joy_button("dash", JOY_BUTTON_LEFT_SHOULDER)
+	_ensure_joy_axis("dash", JOY_AXIS_TRIGGER_LEFT, 1.0)
+
+	# Call Mom (Portable Phone): X (Square) or Y (Triangle)
+	_ensure_joy_button("interact", JOY_BUTTON_X)
+	_ensure_joy_button("interact", JOY_BUTTON_Y)
+
+	# Pause / Restart
+	_ensure_joy_button("pause", JOY_BUTTON_START)
+	_ensure_joy_button("restart", JOY_BUTTON_BACK)
+
+	for act in ["move_left", "move_right", "move_up", "move_down", "kick", "dash"]:
+		if InputMap.has_action(act):
+			InputMap.action_set_deadzone(act, 0.2)
+
+
+func _ensure_joy_button(action_name: String, button_index: JoyButton) -> void:
+	if not InputMap.has_action(action_name):
+		InputMap.add_action(action_name)
+	for existing in InputMap.action_get_events(action_name):
+		if existing is InputEventJoypadButton and existing.button_index == button_index:
+			return
+	var ev := InputEventJoypadButton.new()
+	ev.button_index = button_index
+	InputMap.action_add_event(action_name, ev)
+
+
+func _ensure_joy_axis(action_name: String, axis: JoyAxis, axis_value: float) -> void:
+	if not InputMap.has_action(action_name):
+		InputMap.add_action(action_name)
+	for existing in InputMap.action_get_events(action_name):
+		if existing is InputEventJoypadMotion and existing.axis == axis and signf(existing.axis_value) == signf(axis_value):
+			return
+	var ev := InputEventJoypadMotion.new()
+	ev.axis = axis
+	ev.axis_value = axis_value
+	InputMap.action_add_event(action_name, ev)
 
 
 func _process(delta: float) -> void:

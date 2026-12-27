@@ -12,6 +12,7 @@ const KICK_REACH: float = 1.95
 const DASH_IMPULSE: float = 14.5
 const DASH_DURATION: float = 0.16
 const DASH_COOLDOWN: float = 1.0
+const DOUBLE_RMB_WINDOW: float = 0.28
 
 var accel := AccelerationEngine.new()
 var aim_dir: Vector3 = Vector3(1, 0, 0)
@@ -22,6 +23,17 @@ var dash_timer: float = 0.0
 var dash_cooldown: float = 0.0
 var dash_dir: Vector3 = Vector3(1, 0, 0)
 var controls_enabled: bool = true
+
+# Mouse & controller tracking state
+var _mouse_move_held: bool = false
+var _mouse_kick_held: bool = false
+var _has_mouse_target: bool = false
+var _mouse_move_target: Vector3 = Vector3.ZERO
+var _mouse_cursor_world: Vector3 = Vector3.ZERO
+var _has_mouse_cursor: bool = false
+var _pending_phone_call: bool = false
+var _last_rmb_time_sec: float = -10.0
+var _waypoint_pulse: float = 0.0
 
 var _rig: Dictionary = {}
 var _body: Node3D
@@ -35,10 +47,10 @@ var _giant_shoe: Node3D
 var _aim_dots: Array[MeshInstance3D] = []
 var _charge_ring: MeshInstance3D
 var _charge_mat: StandardMaterial3D
+var _waypoint_ring: MeshInstance3D
+var _waypoint_mat: StandardMaterial3D
 
 var _anim_time: float = 0.0
-var _using_mouse_aim: bool = false
-var _last_mouse_pos: Vector2 = Vector2(-9999, -9999)
 var _dust_timer: float = 0.0
 var _skid_dust_timer: float = 0.0
 var _squash: Vector3 = Vector3.ONE
@@ -76,7 +88,13 @@ func reset_motion() -> void:
 	is_charging = false
 	charge_time = 0.0
 	kick_anim_timer = 0.0
+	_mouse_move_held = false
+	_mouse_kick_held = false
+	_has_mouse_target = false
+	_pending_phone_call = false
 	_squash = Vector3.ONE
+	if _waypoint_ring != null:
+		_waypoint_ring.visible = false
 	reset_physics_interpolation()
 
 
@@ -110,15 +128,176 @@ func _build_ground_gizmos() -> void:
 	_charge_ring.visible = false
 	add_child(_charge_ring)
 
+	# World-space glowing floor waypoint ring for mouse click-to-move!
+	_waypoint_ring = MeshInstance3D.new()
+	_waypoint_ring.top_level = true
+	var wt := TorusMesh.new()
+	wt.inner_radius = 0.32
+	wt.outer_radius = 0.44
+	wt.rings = 24
+	wt.ring_segments = 10
+	_waypoint_ring.mesh = wt
+	_waypoint_mat = N64MeshFactory.make_mat(Color(0.28, 0.96, 0.90, 0.85), "", 0.2, 0.0, Color(0.20, 0.90, 0.85), true, Vector3.ONE, false)
+	_waypoint_ring.material_override = _waypoint_mat
+	_waypoint_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_waypoint_ring.visible = false
+	add_child(_waypoint_ring)
+
+
+func project_mouse_to_floor(screen_pos: Vector2) -> Variant:
+	if DisplayServer.get_name() == "headless":
+		return null
+	var vp: Viewport = get_viewport()
+	var cam: Camera3D = vp.get_camera_3d() if vp != null else null
+	if cam == null:
+		return null
+	var origin: Vector3 = cam.project_ray_origin(screen_pos)
+	var dir: Vector3 = cam.project_ray_normal(screen_pos)
+	return Plane(Vector3.UP, 0.0).intersects_ray(origin, dir)
+
+
+func set_mouse_cursor_world(world_pos: Vector3) -> void:
+	_mouse_cursor_world = Vector3(world_pos.x, 0.0, world_pos.z)
+	_has_mouse_cursor = true
+	var diff: Vector3 = _mouse_cursor_world - global_position
+	diff.y = 0.0
+	if diff.length() > 0.25:
+		aim_dir = diff.normalized()
+
+
+func set_mouse_move_target(world_pos: Vector3, pending_phone: bool = false) -> void:
+	_mouse_move_target = Vector3(world_pos.x, 0.0, world_pos.z)
+	_has_mouse_target = true
+	_pending_phone_call = pending_phone
+	_mouse_cursor_world = _mouse_move_target
+	_has_mouse_cursor = true
+	if _waypoint_ring != null:
+		_waypoint_ring.global_position = Vector3(_mouse_move_target.x, 0.05, _mouse_move_target.z)
+		_waypoint_ring.visible = true
+		if _waypoint_mat != null:
+			var col: Color = Color(1.0, 0.88, 0.24, 0.90) if pending_phone else Color(0.28, 0.96, 0.90, 0.85)
+			_waypoint_mat.albedo_color = col
+			_waypoint_mat.emission = col
+
+
+func handle_world_left_click(world_pos: Vector3) -> String:
+	var click_xz := Vector3(world_pos.x, 0.0, world_pos.z)
+	var tree: SceneTree = get_tree()
+	if tree != null:
+		for node in tree.get_nodes_in_group("portable_phones"):
+			if node is PortablePhone3D:
+				var ppos := Vector3(node.global_position.x, 0.0, node.global_position.z)
+				if ppos.distance_to(click_xz) <= 1.2:
+					if ppos.distance_to(Vector3(global_position.x, 0.0, global_position.z)) <= PortablePhone3D.INTERACT_RANGE:
+						node.try_call_mom()
+						return "phone_called"
+					set_mouse_move_target(ppos, true)
+					return "phone_walking"
+
+	set_mouse_cursor_world(click_xz)
+	_mouse_kick_held = true
+	is_charging = true
+	charge_time = 0.0
+	AudioManager.start_charge_hum()
+	return "kick_charge"
+
+
+func release_world_left_click() -> int:
+	if _mouse_kick_held:
+		_mouse_kick_held = false
+		if is_charging:
+			return perform_kick(charge_time / MAX_CHARGE)
+	return 0
+
+
+func request_call_mom_from_ui() -> String:
+	var tree: SceneTree = get_tree()
+	if tree == null:
+		return ""
+	for node in tree.get_nodes_in_group("portable_phones"):
+		if node is PortablePhone3D:
+			return handle_world_left_click(node.global_position)
+	return ""
+
+
+func trigger_dash(dir_xz: Vector3) -> bool:
+	if dash_cooldown > 0.0 or dash_timer > 0.0:
+		return false
+	var flat := Vector3(dir_xz.x, 0.0, dir_xz.z)
+	dash_dir = flat.normalized() if flat.length() > 0.1 else aim_dir
+	dash_timer = DASH_DURATION
+	dash_cooldown = DASH_COOLDOWN
+	accel.apply_impulse(dash_dir * DASH_IMPULSE)
+	_squash = Vector3(1.22, 0.78, 1.22)
+	AudioManager.play_sfx("dash", randf_range(0.95, 1.15), -5.0)
+	_spawn_dust(global_position + Vector3(0, 0.15, 0))
+	return true
+
+
+func _is_mouse_over_gui() -> bool:
+	if DisplayServer.get_name() == "headless":
+		return false
+	var vp: Viewport = get_viewport()
+	if vp == null:
+		return false
+	return vp.gui_get_hovered_control() != null
+
 
 func _unhandled_input(event: InputEvent) -> void:
+	# Device auto-detection for adaptive HUD/phone prompts
+	if event is InputEventJoypadButton or (event is InputEventJoypadMotion and absf((event as InputEventJoypadMotion).axis_value) > 0.25):
+		GameState.set_active_input_device("gamepad")
+		_has_mouse_target = false
+		_mouse_move_held = false
+		_pending_phone_call = false
+	elif event is InputEventKey and not (event as InputEventKey).echo:
+		GameState.set_active_input_device("keyboard")
+	elif event is InputEventMouseMotion:
+		GameState.set_active_input_device("mouse")
+		if controls_enabled and not GameState.paused and GameState.stage_active:
+			var hit = project_mouse_to_floor(event.position)
+			if hit != null:
+				set_mouse_cursor_world(hit as Vector3)
+
 	if not controls_enabled or GameState.paused or not GameState.stage_active:
 		return
-	if event is InputEventMouseMotion:
-		var mp: Vector2 = event.position
-		if mp.distance_to(_last_mouse_pos) > 3.0:
-			_last_mouse_pos = mp
-			_using_mouse_aim = true
+
+	if event is InputEventMouseButton:
+		var mb: InputEventMouseButton = event
+		GameState.set_active_input_device("mouse")
+		# Always honor button releases even if cursor drifted onto a HUD element!
+		if not mb.pressed:
+			if mb.button_index == MOUSE_BUTTON_LEFT:
+				release_world_left_click()
+			elif mb.button_index == MOUSE_BUTTON_RIGHT:
+				_mouse_move_held = false
+			return
+
+		# Ignore presses hovering over clickable UI buttons
+		if _is_mouse_over_gui():
+			return
+
+		var hit = project_mouse_to_floor(mb.position)
+		if hit == null:
+			return
+		var hit_pos: Vector3 = hit as Vector3
+
+		if mb.button_index == MOUSE_BUTTON_LEFT:
+			handle_world_left_click(hit_pos)
+		elif mb.button_index == MOUSE_BUTTON_RIGHT:
+			if GameState.mouse_move_mode == "follow":
+				set_mouse_cursor_world(hit_pos)
+				trigger_dash(hit_pos - global_position)
+			else:
+				var now_sec: float = float(Time.get_ticks_msec()) * 0.001
+				if (now_sec - _last_rmb_time_sec) <= DOUBLE_RMB_WINDOW:
+					trigger_dash(hit_pos - global_position)
+				_last_rmb_time_sec = now_sec
+				_mouse_move_held = true
+				set_mouse_move_target(hit_pos, false)
+		elif mb.button_index == MOUSE_BUTTON_MIDDLE:
+			set_mouse_cursor_world(hit_pos)
+			trigger_dash(hit_pos - global_position)
 
 
 func _physics_process(delta: float) -> void:
@@ -127,9 +306,63 @@ func _physics_process(delta: float) -> void:
 			_cancel_charge()
 		return
 
-	var move_2d: Vector2 = Input.get_vector("move_left", "move_right", "move_up", "move_down")
-	var move_xz := Vector3(move_2d.x, 0.0, move_2d.y)
-	_update_aim(move_xz)
+	# Read gamepad left stick / D-Pad / WASD / Arrows
+	var stick_2d: Vector2 = Input.get_vector("move_left", "move_right", "move_up", "move_down")
+	var move_xz := Vector3.ZERO
+
+	if stick_2d.length() > 0.1:
+		_has_mouse_target = false
+		_pending_phone_call = false
+		_mouse_move_held = false
+		move_xz = Vector3(stick_2d.x, 0.0, stick_2d.y)
+		if GameState.active_input_device != "mouse":
+			aim_dir = move_xz.normalized()
+	else:
+		# Live cursor refresh while holding RMB or in Follow Cursor mode
+		if DisplayServer.get_name() != "headless" and (_mouse_move_held or (GameState.mouse_move_mode == "follow" and GameState.active_input_device == "mouse")):
+			var vp: Viewport = get_viewport()
+			if vp != null:
+				var live_hit = project_mouse_to_floor(vp.get_mouse_position())
+				if live_hit != null:
+					set_mouse_cursor_world(live_hit as Vector3)
+
+		if _pending_phone_call and _has_mouse_target:
+			var pdiff: Vector3 = _mouse_move_target - global_position
+			pdiff.y = 0.0
+			if pdiff.length() <= PortablePhone3D.INTERACT_RANGE * 0.88:
+				call_nearby_phone()
+				_pending_phone_call = false
+				_has_mouse_target = false
+			else:
+				move_xz = pdiff.normalized()
+		elif GameState.mouse_move_mode == "click" and (_mouse_move_held or _has_mouse_target):
+			var target: Vector3 = _mouse_cursor_world if _mouse_move_held else _mouse_move_target
+			var diff: Vector3 = target - global_position
+			diff.y = 0.0
+			var dist: float = diff.length()
+			if dist > 0.42:
+				move_xz = diff.normalized() * clampf(dist / 1.1, 0.35, 1.0)
+				if not is_charging:
+					aim_dir = diff.normalized()
+			elif not _mouse_move_held:
+				_has_mouse_target = false
+		elif GameState.mouse_move_mode == "follow" and _has_mouse_cursor and GameState.active_input_device == "mouse":
+			var fdiff: Vector3 = _mouse_cursor_world - global_position
+			fdiff.y = 0.0
+			var fdist: float = fdiff.length()
+			if not is_charging and fdist > 0.95:
+				move_xz = fdiff.normalized() * clampf((fdist - 0.95) / 1.4, 0.25, 1.0)
+
+	# Optional twin-stick Right Analog Stick aiming!
+	var joypads: Array[int] = Input.get_connected_joypads()
+	if not joypads.is_empty():
+		var jid: int = joypads[0]
+		var rx: float = Input.get_joy_axis(jid, JOY_AXIS_RIGHT_X)
+		var ry: float = Input.get_joy_axis(jid, JOY_AXIS_RIGHT_Y)
+		var rstick := Vector2(rx, ry)
+		if rstick.length() > 0.28:
+			aim_dir = Vector3(rstick.x, 0.0, rstick.y).normalized()
+			GameState.set_active_input_device("gamepad")
 
 	if dash_cooldown > 0.0:
 		dash_cooldown = maxf(0.0, dash_cooldown - delta)
@@ -138,27 +371,21 @@ func _physics_process(delta: float) -> void:
 	if _skid_dust_timer > 0.0:
 		_skid_dust_timer = maxf(0.0, _skid_dust_timer - delta)
 
-	# Interact with nearby portable phone (E / F)!
+	# Interact (Keyboard E/F or Controller X/Y)
 	if Input.is_action_just_pressed("interact"):
 		call_nearby_phone()
 
-	# Hop-Dash impulse blended smoothly into AccelerationEngine!
-	if Input.is_action_just_pressed("dash") and dash_cooldown <= 0.0 and dash_timer <= 0.0:
-		dash_dir = move_xz.normalized() if move_xz.length() > 0.1 else aim_dir
-		dash_timer = DASH_DURATION
-		dash_cooldown = DASH_COOLDOWN
-		accel.apply_impulse(dash_dir * DASH_IMPULSE)
-		_squash = Vector3(1.22, 0.78, 1.22)
-		AudioManager.play_sfx("dash", randf_range(0.95, 1.15), -5.0)
-		_spawn_dust(global_position + Vector3(0, 0.15, 0))
+	# Dash (Keyboard Shift/K/X or Controller B/LB/LT)
+	if Input.is_action_just_pressed("dash"):
+		trigger_dash(move_xz if move_xz.length() > 0.1 else aim_dir)
 
-	# Charge / Release Spring Mega-Kick!
-	if Input.is_action_just_pressed("kick"):
+	# Charge / Release Spring Mega-Kick (Mouse LMB OR Keyboard/Controller kick action)
+	if Input.is_action_just_pressed("kick") and not _mouse_kick_held:
 		is_charging = true
 		charge_time = 0.0
 		AudioManager.start_charge_hum()
 	if is_charging:
-		if Input.is_action_pressed("kick"):
+		if _mouse_kick_held or Input.is_action_pressed("kick"):
 			charge_time = minf(MAX_CHARGE, charge_time + delta)
 			AudioManager.update_charge_hum(charge_time / MAX_CHARGE)
 		else:
@@ -183,6 +410,20 @@ func _physics_process(delta: float) -> void:
 	global_position.y = 0.0
 	_soft_nudge_kickables(delta)
 	_update_animation(delta, move_xz)
+	_update_waypoint_ring(delta)
+
+
+func _update_waypoint_ring(delta: float) -> void:
+	if _waypoint_ring == null:
+		return
+	var show_ring: bool = _has_mouse_target or (_mouse_move_held and GameState.mouse_move_mode == "click")
+	_waypoint_ring.visible = show_ring
+	if show_ring:
+		_waypoint_pulse += delta * 6.5
+		var pos: Vector3 = _mouse_cursor_world if (_mouse_move_held and not _pending_phone_call) else _mouse_move_target
+		_waypoint_ring.global_position = Vector3(pos.x, 0.05, pos.z)
+		var s: float = 0.92 + sin(_waypoint_pulse) * 0.14
+		_waypoint_ring.scale = Vector3(s, 1.0, s)
 
 
 func call_nearby_phone() -> String:
@@ -195,35 +436,16 @@ func call_nearby_phone() -> String:
 	return ""
 
 
-func _update_aim(move_xz: Vector3) -> void:
-	if _using_mouse_aim and DisplayServer.get_name() != "headless":
-		var vp: Viewport = get_viewport()
-		var cam: Camera3D = vp.get_camera_3d() if vp != null else null
-		if cam != null:
-			var mpos: Vector2 = vp.get_mouse_position()
-			var origin: Vector3 = cam.project_ray_origin(mpos)
-			var dir: Vector3 = cam.project_ray_normal(mpos)
-			var hit = Plane(Vector3.UP, 0.0).intersects_ray(origin, dir)
-			if hit != null:
-				var diff: Vector3 = (hit as Vector3) - global_position
-				diff.y = 0.0
-				if diff.length() > 0.25:
-					aim_dir = diff.normalized()
-		if move_xz.length() > 0.35 and not Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT):
-			_using_mouse_aim = false
-			aim_dir = move_xz.normalized()
-	elif move_xz.length() > 0.1:
-		aim_dir = move_xz.normalized()
-
-
 func _cancel_charge() -> void:
 	is_charging = false
+	_mouse_kick_held = false
 	charge_time = 0.0
 	AudioManager.stop_charge_hum()
 
 
 func perform_kick(charge_ratio: float, forced_dir: Vector3 = Vector3.ZERO) -> int:
 	is_charging = false
+	_mouse_kick_held = false
 	charge_time = 0.0
 	AudioManager.stop_charge_hum()
 
@@ -233,7 +455,6 @@ func perform_kick(charge_ratio: float, forced_dir: Vector3 = Vector3.ZERO) -> in
 	aim_dir = dir
 	var is_charged: bool = ratio >= 0.25
 	var base_power: float = lerpf(CHARGE_POWER_MIN, CHARGE_POWER_MAX, ratio) if is_charged else TAP_POWER
-	# Running start momentum bonus from AccelerationEngine!
 	var power: float = base_power * accel.get_kick_momentum_mult()
 
 	kick_anim_timer = 0.26
@@ -318,7 +539,6 @@ func _update_animation(delta: float, _move_xz: Vector3) -> void:
 	_squash = AccelerationEngine.exp_damp_vec3(_squash, Vector3.ONE, 14.0, delta)
 	_body.scale = _squash
 	_body.rotation.y = AccelerationEngine.exp_damp_angle(_body.rotation.y, atan2(aim_dir.x, aim_dir.z), 16.0, delta)
-	# Organic SM64 sprint lean forward & corner banking!
 	_body.rotation.x = accel.lean_forward
 	_body.rotation.z = accel.bank_roll
 
